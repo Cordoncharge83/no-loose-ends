@@ -1,0 +1,115 @@
+---
+title: "Cheat sheet: writing a post for this site"
+description: Every frontmatter field, both ranking formats, and the one command that scaffolds a new post. Mostly a note to my future self.
+date: 2026-11-15
+tags: [this-site, how-to, markdown]
+---
+
+A post is a Markdown (`.md`) or MDX (`.mdx`) file in `src/content/posts/<section>/`. The filename becomes the URL. That's the whole system.
+
+## Start a post
+
+```bash
+npm run new -- rankings "Best album openers"
+# → src/content/posts/rankings/best-album-openers.mdx (as a draft)
+npm run new -- tech "日本語のメモ" --slug japanese-notes   # pick the URL yourself
+```
+
+The script fills in today's date and marks the post as a draft. Drafts appear in `npm run dev` with a yellow **Draft** badge but never make it into the built site, so you can commit half-finished thoughts safely.
+
+## Frontmatter fields
+
+| Field | Required | What it does |
+| --- | --- | --- |
+| `title` | yes | The headline. |
+| `description` | yes | The standfirst under the headline. Also used for RSS and link previews. |
+| `date` | yes | Publication date as `YYYY-MM-DD`, e.g. `2026-12-01` (no times). |
+| `updated` | no | Shows "Updated …" in the byline. Use it when you revise a ranking. |
+| `tags` | no | A list, e.g. `[movies, animation]`. Every tag gets its own page. |
+| `draft` | no | `true` hides it from the built site. |
+| `featured` | no | `true` makes it the lead story on the front page. |
+| `pullquote` | no | A line shown big on the cover when this post leads. |
+| `ranking` | no | Turns the post into a countdown or tier list (below). Works in any section. |
+| `cover` | no | A cover image, e.g. `./images/my-cover.jpg` (below). |
+| `coverAlt` | with `cover` | A one-line description of the cover for people who can't see it. |
+
+## Countdowns
+
+List the items **best first**. The page reverses them and counts down to number one; set `order: top-down` to keep them as written.
+
+```yaml
+ranking:
+  format: countdown
+  items:
+    - title: Ratatouille
+      meta: 2007            # optional: a year, a range, a season
+      verdict: A film about art that is, itself, the argument.
+      note: Optional longer aside under the verdict.
+      score: 9.5            # optional, out of 10
+  honourable: [Soul, Toy Story 2]
+```
+
+## Tier lists
+
+Tiers go top to bottom. The top tier gets the section's full colour and each tier below it fades towards the paper. Items can be plain strings, or objects when you want a note.
+
+```yaml
+ranking:
+  format: tiers
+  tiers:
+    - tier: S
+      label: Perfect television
+      items:
+        - Gravity Falls
+        - title: The Simpsons
+          note: Seasons 3–8
+```
+
+> Watch out for colons. `- Avatar: The Last Airbender` is YAML for "a key called Avatar". Wrap titles like that in quotes.
+
+## Images
+
+Put images in an `images/` folder next to the post and point at them with a path that starts with `./`. The build resizes them and converts them to modern formats, so drop in the original JPG, PNG or WebP without shrinking it first.
+
+```md
+![A short description of what's in the picture.](./images/setup.jpg)
+*An optional caption: an italic line straight after the image.*
+```
+
+```
+src/content/posts/tech/
+├── my-project.mdx
+└── images/
+    ├── setup.jpg
+    └── cover.jpg
+```
+
+For a cover, add `cover: ./images/cover.jpg` and a `coverAlt` to the frontmatter. It shows under the headline, on the front page when the post leads, as a thumbnail on cards, and as the preview picture when someone shares the link.
+
+The text in the square brackets is the alt text, read out by screen readers and shown if the image fails to load. Describe what's in the picture, not "image of".
+
+## Adding a section
+
+Open `src/site.config.ts`, copy one of the entries in `SECTIONS`, and change it:
+
+```ts
+books: {
+  title: 'Books',
+  blurb: 'What I read, and whether you should.',
+  kicker: 'Shelf',
+  color: { light: '#8a4b0f', dark: '#f0a45a' },
+  look: 'quiet',
+},
+```
+
+Then create the folder `src/content/posts/books/`. The key (`books`) becomes the URL, `/books/`. Everything else, including the nav, front page, footer, archive, RSS and `npm run new`, picks it up.
+
+**Colours:** `light` sits on the cream paper, so it needs to be fairly dark; `dark` sits on the night theme, so it needs to be fairly bright. If one is too pale or too murky to read, the build stops and tells you which way to nudge it.
+
+**Looks:** `loud` (solid colour headers), `grid` (graph paper and monospace), `quiet` (centred and italic), `hud` (angled game-UI panels) or `plain` (just the colour).
+
+## Everything else is Markdown
+
+Headings, lists, links, tables, footnotes and fenced code all work as you'd expect. Code blocks get syntax highlighting in both themes. Long Tech posts with three or more `##` headings automatically get an "On this page" sidebar.
+
+Because posts can be MDX, you can import a component and drop it in the middle of the text when plain Markdown isn't enough. That's the escape hatch, but most posts shouldn't need it.

@@ -1,0 +1,77 @@
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+/** Text that YAML might read as a number (a year like 2007, a film called 1917). */
+const text = z.union([z.string(), z.number()]).transform(String);
+
+/** One entry in a countdown ranking. List them best-first (#1 at the top of the file). */
+const rankedItem = z.object({
+  title: text,
+  /** e.g. a year, "2005–2013", or "S1–S4" */
+  meta: text.optional(),
+  /** Your one-line verdict. */
+  verdict: z.string(),
+  /** Optional longer note shown under the verdict. Markdown is not parsed here. */
+  note: z.string().optional(),
+  /** Optional score, e.g. 9.5 — displayed as "9.5/10". */
+  score: z.number().min(0).max(10).optional(),
+});
+
+const tierItem = z.union([text, z.object({ title: text, note: z.string().optional() })]);
+
+const ranking = z.discriminatedUnion('format', [
+  z.object({
+    format: z.literal('countdown'),
+    /** "countdown" reveals from last to #1; "top-down" starts at #1. */
+    order: z.enum(['countdown', 'top-down']).default('countdown'),
+    items: z.array(rankedItem).min(1),
+    honourable: z.array(text).optional(),
+  }),
+  z.object({
+    format: z.literal('tiers'),
+    tiers: z
+      .array(
+        z.object({
+          tier: text, // "S", "A", "B" ... or anything you like
+          label: z.string().optional(), // e.g. "Perfect television"
+          items: z.array(tierItem),
+        }),
+      )
+      .min(1),
+    honourable: z.array(text).optional(),
+  }),
+]);
+
+const posts = defineCollection({
+  // Posts live in src/content/posts/<section>/<slug>.md(x).
+  // The folder decides the section; the filename decides the URL.
+  loader: glob({ base: './src/content/posts', pattern: '**/[^_]*.{md,mdx}' }),
+  schema: ({ image }) =>
+    z
+      .object({
+    title: z.string(),
+    /** The standfirst: one or two sentences under the headline. */
+    description: z.string(),
+    date: z.coerce.date(),
+    updated: z.coerce.date().optional(),
+    tags: z.array(text).default([]),
+    /** Drafts show up in `npm run dev` but never in the built site. */
+    draft: z.boolean().default(false),
+    /** Featured posts are preferred for the lead slot on the front page. */
+    featured: z.boolean().default(false),
+    /** A line pulled from the post, shown big on the front page when it leads. */
+    pullquote: z.string().optional(),
+    ranking: ranking.optional(),
+    /** A cover image, path relative to the post file, e.g. ./images/my-cover.jpg */
+    cover: image().optional(),
+    /** Describe the cover for people who can't see it. Required when there's a cover. */
+    coverAlt: z.string().optional(),
+      })
+      .refine((d) => !d.cover || (d.coverAlt && d.coverAlt.trim()), {
+        message: 'This post has a `cover` but no `coverAlt`. Add a short description of the image.',
+        path: ['coverAlt'],
+      }),
+});
+
+export const collections = { posts };

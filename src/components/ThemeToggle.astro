@@ -1,0 +1,40 @@
+---
+---
+<button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+  <svg class="sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></g></svg>
+  <svg class="moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a.6.6 0 0 0-.8-.7A9.6 9.6 0 1 0 21.2 15.4a.6.6 0 0 0-.7-.8Z"/></svg>
+</button>
+
+<style>
+  .theme-toggle {
+    appearance: none; background: none; border: 1px solid var(--rule-soft); color: var(--ink);
+    width: 2.25rem; height: 2.25rem; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+    transition: border-color 0.2s, transform 0.3s;
+  }
+  .theme-toggle:hover { border-color: var(--ink); transform: rotate(-20deg); }
+  .moon { display: none; }
+  :global(:root[data-theme='dark']) .sun { display: none; }
+  :global(:root[data-theme='dark']) .moon { display: block; }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme='light'])) .sun { display: none; }
+    :global(:root:not([data-theme='light'])) .moon { display: block; }
+  }
+</style>
+
+<script>
+  function isDark() {
+    const t = document.documentElement.dataset.theme;
+    if (t) return t === 'dark';
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('.theme-toggle')) {
+    btn.setAttribute('aria-pressed', String(isDark()));
+    btn.addEventListener('click', () => {
+      const next = isDark() ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      document.querySelectorAll<HTMLMetaElement>('meta[name=theme-color]').forEach((m) => (m.content = next === 'dark' ? '#15130f' : '#f3ede2'));
+      try { localStorage.setItem('theme', next); } catch {}
+      document.querySelectorAll('.theme-toggle').forEach((b) => b.setAttribute('aria-pressed', String(next === 'dark')));
+    });
+  }
+</script>

@@ -1,0 +1,22 @@
+---
+import { formatDate, isoDate } from '../lib/format';
+import { readingTime, type Post } from '../lib/posts';
+interface Props { post: Post; showUpdated?: boolean; short?: boolean; /** Visually hide the date (when it's shown elsewhere) but keep it for screen readers. */ hideDate?: boolean }
+const { post, showUpdated = false, short = false, hideDate = false } = Astro.props;
+const mins = readingTime(post);
+---
+<div class="meta">
+  <time datetime={isoDate(post.data.date)} class:list={{ 'sr-only': hideDate }}>{formatDate(post.data.date, short ? 'short' : 'long')}</time>
+  {!hideDate && <span aria-hidden="true">·</span>}
+  <span>{mins} min read</span>
+  {showUpdated && post.data.updated && (
+    <>
+      <span aria-hidden="true">·</span>
+      <span>Updated <time datetime={isoDate(post.data.updated)}>{formatDate(post.data.updated)}</time></span>
+    </>
+  )}
+  {post.data.draft && <span class="draft">Draft</span>}
+</div>
+<style>
+  .draft { background: var(--selection); color: var(--ink); padding: 0.05em 0.5em; font-weight: 650; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.08em; }
+</style>

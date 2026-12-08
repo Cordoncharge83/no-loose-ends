@@ -1,0 +1,58 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE, SECTIONS } from '../site.config';
+import { getPosts, postUrl, sectionOf } from '../lib/posts';
+import { isoDate } from '../lib/format';
+
+const posts = await getPosts();
+const byYear = new Map<number, typeof posts>();
+for (const p of posts) {
+  const y = p.data.date.getUTCFullYear();
+  byYear.set(y, [...(byYear.get(y) ?? []), p]);
+}
+---
+<BaseLayout title="Archive" description="Everything, newest first.">
+  <div class="wrap">
+    <header class="head">
+      <h1>The Archive</h1>
+      <p>Everything, newest first. {posts.length} {posts.length === 1 ? 'piece' : 'pieces'}.</p>
+    </header>
+    {[...byYear].map(([year, list]) => (
+      <section class="year" aria-labelledby={`y-${year}`}>
+        <h2 id={`y-${year}`} class="y">{year}</h2>
+        <ol>
+          {list.map((p) => {
+            const s = sectionOf(p);
+            return (
+              <li data-section={s}>
+                <time datetime={isoDate(p.data.date)}>{p.data.date.toLocaleDateString(SITE.locale, { day: '2-digit', month: 'short', timeZone: 'UTC' })}</time>
+                <a href={postUrl(p)} class="t">{p.data.title}</a>
+                <span class="s"><span class="dot" aria-hidden="true"></span>{SECTIONS[s].title}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    ))}
+  </div>
+</BaseLayout>
+
+<style>
+  .head { padding-block: clamp(2.5rem, 6vw, 4.5rem) 2rem; }
+  h1 { font-size: clamp(3rem, 1rem + 8vw, 7rem); font-weight: 900; letter-spacing: -0.045em; line-height: 0.85; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+  .head p { margin-top: 1rem; font-style: italic; color: var(--ink-2); }
+  .year { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; border-top: 4px solid var(--rule); padding-top: 1rem; margin-top: 2rem; }
+  .y { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: lining-nums; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; gap: 1rem; align-items: baseline; padding-block: 0.7rem; border-bottom: 1px solid var(--rule-soft); }
+  time { font-family: var(--font-ui); font-size: 0.82rem; color: var(--ink-3); font-variant-numeric: tabular-nums; text-transform: uppercase; letter-spacing: 0.04em; }
+  .t { font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; text-decoration: none; line-height: 1.2; }
+  .t:hover { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+  .s { font-family: var(--font-ui); font-size: 0.78rem; font-weight: 600; color: var(--accent); display: inline-flex; align-items: center; gap: 0.4em; }
+  .dot { width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--accent); }
+  @media (max-width: 700px) {
+    .year { grid-template-columns: 1fr; }
+    li { grid-template-columns: 3.8rem minmax(0, 1fr); }
+    .s { grid-column: 2; }
+  }
+</style>

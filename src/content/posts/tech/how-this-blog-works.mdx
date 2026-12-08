@@ -1,0 +1,121 @@
+---
+title: How this blog works
+description: Markdown files, one schema, three desks and no database. A tour of the machinery behind the site you're reading.
+date: 2026-12-04
+tags: [astro, web, meta, this-site]
+cover: ./images/front-page.png
+coverAlt: The blog's front page, with the No Loose Ends masthead, a lead story about sitcoms and a red Charts strip.
+---
+
+Every blog's first technical post is about the blog itself. This is mine. It's also the documentation I'll need in six months when I've forgotten how any of it works.
+
+## The shape of it
+
+The whole site is a static [Astro](https://astro.build) build. There's no database, no admin panel and no server: every page is plain HTML generated at build time from Markdown files in the repo. Publishing means committing a file.
+
+That last part is deliberate. A web editor means a login, and a login is something to secure, patch and eventually forget the password to. A folder of Markdown files will still open in thirty years.
+
+```
+src/
+├── content/posts/
+│   ├── rankings/     ← one folder per section
+│   ├── tech/
+│   ├── thoughts/
+│   └── vct/
+├── components/       ← Countdown, TierList, Cover, PostCard…
+├── pages/            ← routes: /, /[section]/, /[section]/[slug]/
+└── site.config.ts    ← the blog's name, sections and links
+```
+
+## Folders are sections
+
+A post's section comes from the folder it lives in, not from a frontmatter field. `src/content/posts/tech/how-this-blog-works.mdx` becomes `/tech/how-this-blog-works/`. One less thing to keep in sync, and impossible to get wrong silently: a post in an unknown folder fails the build with a message saying where to move it.
+
+```ts
+// src/lib/posts.ts
+export function sectionOf(post: Post): SectionSlug {
+  const section = post.id.split('/')[0];
+  if (!(section in SECTIONS)) {
+    throw new Error(`Post "${post.id}" is in an unknown section folder "${section}".`);
+  }
+  return section as SectionSlug;
+}
+```
+
+Sections themselves are declared once, in `site.config.ts`, each with a colour and a "look":
+
+```ts
+vct: {
+  title: 'VCT',
+  blurb: 'Valorant esports: matches, teams, agents…',
+  kicker: 'Esports',
+  color: { light: '#0b6e6e', dark: '#4fd1c5' },
+  look: 'hud',
+},
+```
+
+That entry plus a folder is the whole job. The CSS for every section is generated from this config, and the build checks each colour for contrast against the paper in both themes. A colour that would be hard to read stops the build with a note saying which way to nudge it.
+
+## Rankings are data, not prose
+
+This was the main design decision. A ranking is a list of structured things (a title, a year, a one-line verdict, maybe a score), so it lives in the post's frontmatter where the schema can check it:
+
+```yaml
+ranking:
+  format: countdown       # or: tiers
+  items:                  # best first; the page counts down to #1
+    - title: The Office (US)
+      meta: 2005–2013
+      verdict: The rare show that is funnier and kinder than it needs to be.
+      score: 9.6
+```
+
+The prose above it is just the intro. Because the list is data, I can reorder it later without touching a sentence, and the same entries feed the front page's *Charts* strip and the typographic cover. Get a field wrong and Astro's content layer refuses to build, pointing at the exact line:
+
+```ts
+const ranking = z.discriminatedUnion('format', [
+  z.object({ format: z.literal('countdown'), items: z.array(rankedItem).min(1) /* … */ }),
+  z.object({ format: z.literal('tiers'), tiers: z.array(tier).min(1) /* … */ }),
+]);
+```
+
+## Covers without stock photos
+
+Magazines lean on photography, and posts here can have a real cover image when there's a good one, like a screenshot or a photo I took. When there isn't, I didn't want to reach for a loosely relevant stock picture, so each section draws a cover from the post itself:
+
+- **Rankings** show the podium: a giant numeral 1 and the runners-up.
+- **Tech** gets a little terminal that "reads" the post's word count and tags.
+- **Thoughts** get their pull quote, set big.
+- **VCT** gets a dark game-UI panel with angled corners.
+
+They're just components fed by frontmatter, so they never go stale and there's nothing to source or license.
+
+## Search without a server
+
+Search is [Pagefind](https://pagefind.app). After Astro builds the HTML, Pagefind crawls it and writes a static, chunked index next to it. The search page loads only the fragments a query needs, which comes to a few kilobytes. The UI is about sixty lines of my own TypeScript so it can match the rest of the site.
+
+```bash
+npm run build   # astro build && pagefind --site dist
+```
+
+## Dark mode without the flash
+
+The theme follows your system by default; the toggle overrides it and remembers. To avoid a white flash before the stylesheet catches up, a tiny inline script in `<head>` applies the saved choice before first paint:
+
+```html
+<script is:inline>
+  try {
+    const t = localStorage.getItem('theme');
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  } catch {}
+</script>
+```
+
+Every colour is a CSS variable, and the dark palette is designed rather than inverted: warm ink-black paper, slightly brighter section colours, and the paper grain lightened instead of darkened.
+
+![A ranked list of sitcoms on a near-black background, with outlined numerals and cream text.](./images/dark-mode.png)
+*The sitcom countdown in the night theme.*
+
+## What I'd change
+
+Two things are on the list. Open Graph images are currently text-only, and generating a card per post with the same typographic covers would make shared links look much better. And the reading-time estimate counts code at a flat discount, which is a guess at best.

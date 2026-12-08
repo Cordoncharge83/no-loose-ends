@@ -1,0 +1,204 @@
+---
+import { render } from 'astro:content';
+import { Image, getImage } from 'astro:assets';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostMeta from '../../components/PostMeta.astro';
+import PostCard from '../../components/PostCard.astro';
+import Ranking from '../../components/Ranking.astro';
+import { SECTIONS, type SectionLook } from '../../site.config';
+import { getPosts, sectionOf, slugOf, postUrl, relatedPosts, tagSlug, type Post } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => {
+    const section = sectionOf(post);
+    const inSection = posts.filter((p) => sectionOf(p) === section);
+    const i = inSection.findIndex((p) => p.id === post.id);
+    return {
+      params: { section, slug: slugOf(post) },
+      props: { post, newer: inSection[i - 1], older: inSection[i + 1] },
+    };
+  });
+}
+
+interface Props { post: Post; newer?: Post; older?: Post }
+const { post, newer, older } = Astro.props;
+const section = sectionOf(post);
+const { Content, headings } = await render(post);
+const toc = headings.filter((h) => h.depth === 2);
+const look = SECTIONS[section].look as SectionLook;
+const showToc = look === 'grid' && toc.length >= 3;
+const related = await relatedPosts(post, 3);
+const { title, description, tags, ranking, date, cover, coverAlt } = post.data;
+// The cover doubles as the preview image when the post is shared (Open Graph).
+const ogImage = cover ? (await getImage({ src: cover, width: 1200, format: 'jpg' })).src : undefined;
+---
+<BaseLayout title={title} description={description} section={section} ogType="article" publishedTime={date} image={ogImage}>
+  <article class:list={['post', `post--${look}`, { 'has-ranking': !!ranking }]} data-pagefind-meta={`section:${SECTIONS[section].title}`}>
+    <header class="head">
+      <div class="wrap head-inner">
+        <p class="kicker" data-pagefind-ignore><a href={`/${section}/`}>{SECTIONS[section].title}</a>{ranking && <span class="kind">{ranking.format === 'tiers' ? 'Tier list' : `Top ${ranking.items.length}`}</span>}</p>
+        <h1 class="title" data-pagefind-weight="10">{title}</h1>
+        <p class="dek">{description}</p>
+        <div class="byline" data-pagefind-ignore>
+          <PostMeta post={post} showUpdated />
+          {tags.length > 0 && (
+            <ul class="tags" aria-label="Tags">
+              {tags.map((t) => <li>{tagSlug(t) ? <a class="tag" href={`/tags/${tagSlug(t)}/`}>#{t}</a> : <span class="tag">#{t}</span>}</li>)}
+            </ul>
+          )}
+        </div>
+      </div>
+    </header>
+
+    {cover && (
+      <figure class="wrap cover-fig">
+        <Image src={cover} alt={coverAlt ?? ''} widths={[640, 960, 1280, 1920]} sizes="(max-width: 1280px) 100vw, 1280px" loading="eager" />
+      </figure>
+    )}
+
+    <div class:list={['wrap', 'layout', { 'has-toc': showToc }]}>
+      {showToc && (
+        <nav class="toc" aria-label="On this page">
+          <p class="kicker kicker--plain">On this page</p>
+          <ol>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+        </nav>
+      )}
+      <div class="content">
+        <div class="prose">
+          <Content />
+        </div>
+        {ranking && (
+          <div class="ranking-block">
+            <h2 class="sr-only">The ranking</h2>
+            <Ranking ranking={ranking} />
+          </div>
+        )}
+        <p class="end" aria-hidden="true">■</p>
+        {tags.length > 0 && <p class="sr-only" data-pagefind-weight="2">Tags: {tags.join(', ')}</p>}
+      </div>
+    </div>
+  </article>
+
+  <aside class="wrap after" aria-label="More reading" data-pagefind-ignore>
+    {(newer || older) && (
+      <nav class="pager" aria-label={`More in ${SECTIONS[section].title}`}>
+        {older ? <a class="prev" href={postUrl(older)}><span class="dir">← Older</span><span class="pt">{older.data.title}</span></a> : <span />}
+        {newer ? <a class="next" href={postUrl(newer)}><span class="dir">Newer →</span><span class="pt">{newer.data.title}</span></a> : <span />}
+      </nav>
+    )}
+    {related.length > 0 && (
+      <section class="related">
+        <h2 class="related-h">Keep reading</h2>
+        <div class="related-grid">
+          {related.map((p) => <PostCard post={p} />)}
+        </div>
+      </section>
+    )}
+  </aside>
+</BaseLayout>
+
+<style>
+  .head { padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(2rem, 5vw, 3.5rem); border-bottom: 1px solid var(--rule); margin-bottom: clamp(2rem, 5vw, 3.5rem); }
+  .head-inner { display: grid; gap: 1.1rem; justify-items: start; }
+  .kicker a { text-decoration: none; }
+  .kind { color: var(--ink-3); font-weight: 550; }
+  .kind::before { content: '/'; margin-right: 0.5em; color: var(--rule-soft); }
+  .title {
+    font-size: clamp(2.6rem, 1.4rem + 5vw, 6rem); font-weight: 700; line-height: 0.95; letter-spacing: -0.03em;
+    max-width: 18ch; font-variation-settings: 'SOFT' 50, 'WONK' 1, 'opsz' 144;
+  }
+  .dek { font-size: clamp(1.15rem, 1rem + 0.6vw, 1.5rem); font-style: italic; color: var(--ink-2); max-width: 46ch; line-height: 1.35; }
+  .byline { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; margin-top: 0.5rem; }
+  .tags { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+  /* Section-specific headers */
+  /* look: loud */
+  .post--loud .head { background: var(--accent); color: var(--accent-ink); border-bottom: 0; }
+  .post--loud .head .kicker, .post--loud .head .kind { color: var(--accent-ink); }
+  .post--loud .head .kind::before { color: currentColor; opacity: 0.5; }
+  .post--loud .head .dek, .post--loud .head :global(.meta) { color: var(--accent-ink); }
+  .post--loud .head .tag { color: var(--accent-ink); border-color: color-mix(in oklab, var(--accent-ink) 45%, transparent); }
+  .post--loud .head .tag:hover { border-color: var(--accent-ink); }
+  .post--loud .head :global(:focus-visible) { outline-color: var(--accent-ink); }
+
+  /* look: grid */
+  .post--grid .head {
+    background:
+      linear-gradient(var(--rule-soft) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(90deg, var(--rule-soft) 1px, transparent 1px) 0 0 / 24px 24px;
+    border-bottom: 3px solid var(--accent);
+  }
+  .post--grid .title { font-variation-settings: 'SOFT' 0, 'WONK' 0, 'opsz' 144; letter-spacing: -0.035em; }
+  .post--grid .kicker { font-family: var(--font-mono); text-transform: none; letter-spacing: 0; font-size: 0.85rem; }
+  .post--grid .kicker::before { border-radius: 0; }
+
+  /* look: quiet */
+  .post--quiet .head { text-align: center; border-bottom: 0; }
+  .post--quiet .head-inner { justify-items: center; }
+  .post--quiet .title { font-style: italic; font-weight: 500; max-width: 20ch; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+  .post--quiet .byline { justify-content: center; }
+  .post--quiet .head-inner::after { content: '❦'; color: var(--accent); font-size: 1.6rem; margin-top: 1rem; }
+
+  /* look: hud (a game-UI feel: angled cuts, hazard stripes, condensed caps) */
+  .post--hud .head {
+    position: relative; border-bottom: 0; background: var(--paper-2);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 2.5rem), calc(100% - 2.5rem) 100%, 0 100%);
+  }
+  .post--hud .head::before {
+    content: ''; position: absolute; inset: 0 0 auto 0; height: 8px;
+    background: repeating-linear-gradient(-45deg, var(--accent) 0 8px, transparent 8px 16px);
+  }
+  .post--hud .title {
+    font-family: var(--font-ui); font-stretch: 75%; font-weight: 700; text-transform: uppercase;
+    letter-spacing: -0.01em; line-height: 0.9; max-width: 16ch;
+  }
+  .post--hud .kicker { letter-spacing: 0.2em; }
+  .post--hud .kicker::before { border-radius: 0; transform: rotate(45deg); }
+  .post--hud .dek { font-style: normal; font-family: var(--font-ui); font-size: clamp(1.05rem, 1rem + 0.4vw, 1.25rem); }
+  .post--hud .prose :global(h2) { font-family: var(--font-ui); font-stretch: 75%; text-transform: uppercase; letter-spacing: 0; }
+
+  /* Cover image */
+  .cover-fig { margin: calc(-1 * clamp(1rem, 3vw, 2rem)) auto clamp(2rem, 5vw, 3.5rem); }
+  .cover-fig :global(img) { width: 100%; height: auto; max-height: 75vh; object-fit: cover; border: 1px solid var(--rule-soft); }
+
+  /* Body layout */
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .content { max-width: var(--measure); width: 100%; margin-inline: auto; }
+  .has-ranking .content { max-width: 52rem; }
+  .has-ranking .prose { max-width: var(--measure); }
+  .layout.has-toc { grid-template-columns: 14rem minmax(0, 1fr); gap: 3rem; }
+  .layout.has-toc .content { margin-inline: 0; }
+  .toc { position: sticky; top: 1.5rem; align-self: start; font-family: var(--font-ui); font-size: 0.85rem; border-top: 3px solid var(--accent); padding-top: 0.75rem; }
+  .toc ol { list-style: none; counter-reset: toc; padding: 0; margin: 0.6rem 0 0; display: grid; gap: 0.5rem; }
+  .toc li { counter-increment: toc; display: grid; grid-template-columns: 1.8rem 1fr; }
+  .toc li::before { content: counter(toc, decimal-leading-zero); font-family: var(--font-mono); color: var(--accent); font-size: 0.78rem; padding-top: 0.1em; }
+  .toc a { text-decoration: none; color: var(--ink-2); }
+  .toc a:hover { color: var(--ink); text-decoration: underline; }
+  @media (max-width: 1000px) {
+    .layout.has-toc { grid-template-columns: minmax(0, var(--measure)); justify-content: center; gap: 0; }
+    .toc { position: static; margin-bottom: 2.5rem; }
+    .layout.has-toc .content { margin-inline: 0; }
+  }
+
+  /* Thoughts: a drop cap opens the essay */
+  .post--quiet .prose > :global(p:first-of-type)::first-letter {
+    float: left; font-family: var(--font-display); font-weight: 800; font-size: 4.6em; line-height: 0.8;
+    padding: 0.06em 0.1em 0 0; color: var(--accent); font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144;
+  }
+  .post--quiet .prose { font-size: 1.08em; }
+
+  .end { color: var(--accent); margin-top: 2.5rem; font-size: 0.8rem; }
+
+  .after { margin-top: 4rem; }
+  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; border-top: 4px solid var(--rule); border-bottom: 1px solid var(--rule-soft); }
+  .pager a { display: grid; gap: 0.3rem; padding: 1.25rem 0; text-decoration: none; }
+  .pager .next { text-align: right; }
+  .dir { font-family: var(--font-ui); font-size: 0.78rem; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+  .pt { font-family: var(--font-display); font-size: 1.25rem; font-weight: 650; line-height: 1.15; }
+  .pager a:hover .pt { text-decoration: underline; }
+  .related { margin-top: 3.5rem; }
+  .related-h { font-family: var(--font-ui); font-size: 0.8rem; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; padding-bottom: 0.75rem; border-bottom: 1px solid var(--rule); margin-bottom: 1.5rem; }
+  .related-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 2rem; }
+  @media (max-width: 600px) { .pager { grid-template-columns: 1fr; } .pager .next { text-align: left; } }
+</style>

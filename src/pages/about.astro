@@ -1,0 +1,46 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE, SECTIONS, SECTION_SLUGS } from '../site.config';
+---
+<BaseLayout title="About" description={`About ${SITE.name}.`}>
+  <div class="wrap">
+    <header class="head">
+      <h1>About</h1>
+    </header>
+    <div class="body">
+      <div class="prose">
+        <p class="lede">{SITE.name} is my corner of the internet: a small magazine with an editorial staff of one.</p>
+        <p>
+          Replace this page with a few lines about yourself: who you are, what you build, what you watch too much of.
+          It lives in <code>src/pages/about.astro</code>.
+        </p>
+        <p>The site is split into desks:</p>
+      </div>
+      <ul class="desks">
+        {SECTION_SLUGS.map((s) => (
+          <li data-section={s}>
+            <a href={`/${s}/`}>{SECTIONS[s].title}</a>
+            <span>{SECTIONS[s].blurb}</span>
+          </li>
+        ))}
+      </ul>
+      <div class="prose">
+        <p>
+          Follow along with the <a href="/rss.xml">RSS feed</a> (each desk has its own, too)
+          {SITE.links.github && <>, or find me on <a href={SITE.links.github}>GitHub</a></>}.
+        </p>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+<style>
+  .head { padding-block: clamp(2.5rem, 6vw, 4.5rem) 2rem; border-bottom: 4px solid var(--rule); margin-bottom: 2.5rem; }
+  h1 { font-size: clamp(3rem, 1rem + 8vw, 7rem); font-weight: 900; letter-spacing: -0.045em; line-height: 0.85; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+  .body { max-width: var(--measure); }
+  .lede { font-family: var(--font-display); font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.2rem); line-height: 1.2; font-weight: 500; font-variation-settings: 'SOFT' 100, 'WONK' 1; }
+  .desks { list-style: none; padding: 0; margin: 1.5rem 0; display: grid; gap: 0; }
+  .desks li { display: grid; grid-template-columns: 9rem 1fr; gap: 1rem; padding-block: 1rem; border-top: 1px solid var(--rule-soft); align-items: baseline; }
+  .desks a { font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; color: var(--accent); text-decoration: none; }
+  .desks span { color: var(--ink-2); font-style: italic; }
+  @media (max-width: 560px) { .desks li { grid-template-columns: 1fr; gap: 0.2rem; } }
+</style>

@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getTags } from '../../lib/posts';
+const tags = [...(await getTags())].sort((a, b) => b[1].posts.length - a[1].posts.length || a[1].label.localeCompare(b[1].label));
+const max = Math.max(1, ...tags.map(([, t]) => t.posts.length));
+---
+<BaseLayout title="Tags" description="Every tag on the site.">
+  <div class="wrap">
+    <header class="head"><h1>Tags</h1><p>Cross-cutting threads through every section.</p></header>
+    {tags.length === 0 ? <p>No tags yet.</p> : (
+      <ul class="cloud">
+        {tags.map(([slug, t]) => (
+          <li style={`--w:${t.posts.length / max}`}>
+            <a href={`/tags/${slug}/`}>#{t.label}<sup aria-hidden="true">{t.posts.length}</sup><span class="sr-only">, {t.posts.length} {t.posts.length === 1 ? 'piece' : 'pieces'}</span></a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+</BaseLayout>
+<style>
+  .head { padding-block: clamp(2.5rem, 6vw, 4.5rem) 2rem; border-bottom: 4px solid var(--rule); margin-bottom: 2rem; }
+  h1 { font-size: clamp(3rem, 1rem + 8vw, 7rem); font-weight: 900; letter-spacing: -0.045em; line-height: 0.85; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+  .head p { margin-top: 1rem; font-style: italic; color: var(--ink-2); }
+  .cloud { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; align-items: baseline; }
+  .cloud a { font-family: var(--font-display); font-weight: 650; font-size: calc(1.1rem + var(--w) * 1.6rem); text-decoration: none; line-height: 1.3; }
+  .cloud a:hover { text-decoration: underline; }
+  sup { font-family: var(--font-ui); font-size: 0.75rem; color: var(--ink-3); margin-left: 0.15em; }
+</style>

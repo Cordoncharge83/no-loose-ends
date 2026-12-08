@@ -1,0 +1,58 @@
+---
+import { SECTIONS, SECTION_SLUGS, type SectionSlug } from '../site.config';
+interface Props { current?: SectionSlug; class?: string }
+const { current, class: cls } = Astro.props;
+const path = Astro.url.pathname.replace(/\/?$/, '/');
+// "page" when we're on that exact page; "true" when we're inside it (e.g. a post in that section).
+const state = (href: string, inside = false) => (path === href ? 'page' : inside ? 'true' : undefined);
+const utility = [
+  { href: '/archive/', label: 'Archive', inside: path.startsWith('/tags/') },
+  { href: '/about/', label: 'About', inside: false },
+];
+---
+<nav class:list={['section-nav', cls]} aria-label="Sections">
+  <ul class="desks">
+    {SECTION_SLUGS.map((slug) => (
+      <li data-section={slug}>
+        <a href={`/${slug}/`} aria-current={state(`/${slug}/`, current === slug)}>
+          <span class="dot" aria-hidden="true"></span>{SECTIONS[slug].title}
+        </a>
+      </li>
+    ))}
+  </ul>
+  <ul class="utils">
+    {utility.map((u) => (
+      <li class="util"><a href={u.href} aria-current={state(u.href, u.inside)}>{u.label}</a></li>
+    ))}
+    <li class="util">
+      <a href="/search/" class="search-link" aria-current={state('/search/')}>
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m15.5 15.5 5 5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        Search
+      </a>
+    </li>
+  </ul>
+</nav>
+
+<style>
+  .section-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.4rem; }
+  .section-nav ul {
+    list-style: none; margin: 0; padding: 0;
+    display: flex; gap: 0.25rem 1.4rem; flex-wrap: wrap; align-items: center;
+    font-family: var(--font-ui); font-size: 0.92rem; font-weight: 550;
+  }
+  .section-nav a { text-decoration: none; display: inline-flex; align-items: center; gap: 0.45em; padding: 0.35rem 0; position: relative; color: var(--ink); }
+  .section-nav a::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+    background: var(--accent, var(--ink)); transform: scaleX(0); transform-origin: left; transition: transform 0.2s ease;
+  }
+  .section-nav a:hover::after, .section-nav a[aria-current]::after { transform: scaleX(1); }
+  .dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--accent); }
+  .util a { color: var(--ink-2); }
+  .util a[aria-current] { color: var(--ink); }
+  @media (max-width: 640px) {
+    /* Two rows on phones: the desks, then the utility links. Nothing hides off-screen. */
+    .section-nav { flex-direction: column; align-items: stretch; gap: 0; }
+    .section-nav ul { gap: 0 1.1rem; }
+    .utils a { font-size: 0.86rem; padding-block: 0.25rem; }
+  }
+</style>

@@ -1,0 +1,87 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/PostCard.astro';
+import { SECTIONS, SECTION_SLUGS, type SectionSlug } from '../../site.config';
+import { getPosts } from '../../lib/posts';
+
+export function getStaticPaths() {
+  return SECTION_SLUGS.map((section) => ({ params: { section } }));
+}
+
+const section = Astro.params.section as SectionSlug;
+const info = SECTIONS[section];
+const posts = await getPosts(section);
+const [lead, ...rest] = posts;
+---
+<BaseLayout title={info.title} description={info.blurb} section={section}>
+  <header class:list={['desk-head', `desk-head--${info.look}`]}>
+    <div class="wrap inner">
+      <p class="kicker">{info.kicker}</p>
+      <h1 class="title">{info.title}</h1>
+      <p class="blurb">{info.blurb}</p>
+      <p class="count">{posts.length} {posts.length === 1 ? 'piece' : 'pieces'} · <a href={`/${section}/rss.xml`}>RSS for this section only</a></p>
+    </div>
+  </header>
+
+  <div class="wrap">
+    {lead ? (
+      <>
+        <section class="lead" aria-label="Latest">
+          <PostCard post={lead} variant="lead" headingLevel={2} showKicker={false} />
+        </section>
+        {rest.length > 0 && (
+          <section class="list" aria-labelledby="earlier-h">
+            <h2 id="earlier-h" class="list-h">Earlier</h2>
+            {rest.map((p) => <PostCard post={p} variant="row" showKicker={false} />)}
+          </section>
+        )}
+      </>
+    ) : (
+      <p class="empty">Nothing in {info.title} yet. Drop a Markdown file into <code>src/content/posts/{section}/</code>.</p>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  .desk-head { padding-block: clamp(3rem, 8vw, 6rem) clamp(2rem, 5vw, 3.5rem); margin-bottom: clamp(2rem, 5vw, 3.5rem); border-bottom: 1px solid var(--rule); }
+  .inner { display: grid; gap: 1rem; justify-items: start; }
+  .title {
+    font-size: clamp(4rem, 1rem + 13vw, 12rem); font-weight: 900; line-height: 0.8; letter-spacing: -0.05em; color: var(--accent);
+    font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; margin-left: -0.04em;
+    padding-bottom: 0.2em; /* room for the descenders of g/y at this tight line-height */
+  }
+  .blurb { font-size: clamp(1.15rem, 1rem + 0.6vw, 1.5rem); font-style: italic; max-width: 40ch; color: var(--ink-2); line-height: 1.35; }
+  .count { font-family: var(--font-ui); font-size: 0.85rem; color: var(--ink-3); }
+
+  .desk-head--loud { background: var(--accent); border-bottom: 0; }
+  .desk-head--loud .title, .desk-head--loud .kicker { color: var(--accent-ink); }
+  .desk-head--loud .blurb, .desk-head--loud .count { color: var(--accent-ink); }
+  .desk-head--loud :global(:focus-visible) { outline-color: var(--accent-ink); }
+  .desk-head--grid {
+    background:
+      linear-gradient(var(--rule-soft) 1px, transparent 1px) 0 0 / 24px 24px,
+      linear-gradient(90deg, var(--rule-soft) 1px, transparent 1px) 0 0 / 24px 24px;
+    border-bottom: 3px solid var(--accent);
+  }
+  .desk-head--grid .title { font-variation-settings: 'SOFT' 0, 'WONK' 0, 'opsz' 144; }
+  .desk-head--grid .title::after { content: '_'; animation: blink 1.1s steps(1) 4; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .desk-head--quiet .title { font-style: italic; font-weight: 500; }
+  .desk-head--hud {
+    position: relative; border-bottom: 0; background: var(--paper-2);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 3rem), calc(100% - 3rem) 100%, 0 100%);
+  }
+  .desk-head--hud::before {
+    content: ''; position: absolute; inset: 0 0 auto 0; height: 10px;
+    background: repeating-linear-gradient(-45deg, var(--accent) 0 10px, transparent 10px 20px);
+  }
+  .desk-head--hud .title { font-family: var(--font-ui); font-stretch: 75%; font-weight: 700; text-transform: uppercase; letter-spacing: -0.02em; line-height: 0.85; padding-bottom: 0.05em; }
+  .desk-head--hud .kicker { letter-spacing: 0.2em; }
+  .desk-head--hud .kicker::before { border-radius: 0; transform: rotate(45deg); }
+  .desk-head--hud .blurb { font-style: normal; font-family: var(--font-ui); }
+
+  .lead { margin-bottom: 4rem; }
+  .list-h { font-family: var(--font-ui); font-size: 0.8rem; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; padding-bottom: 0.75rem; border-bottom: 3px solid var(--rule); }
+  .list :global(.card--row:first-of-type) { border-top: 0; }
+  .empty { color: var(--ink-2); font-style: italic; }
+</style>

@@ -1,0 +1,98 @@
+---
+/**
+ * A chart-show countdown. Items arrive best-first from frontmatter;
+ * we number them, then (by default) reveal from the bottom of the list up to #1.
+ */
+interface Item { title: string; meta?: string; verdict: string; note?: string; score?: number }
+interface Props { items: Item[]; order?: 'countdown' | 'top-down'; honourable?: string[] }
+const { items, order = 'countdown', honourable } = Astro.props;
+const numbered = items.map((item, i) => ({ ...item, rank: i + 1 }));
+const shown = order === 'countdown' ? [...numbered].reverse() : numbered;
+const total = items.length;
+---
+<section class="countdown" aria-label={`Ranking, ${total} entries`}>
+  <ol reversed={order === 'countdown'} start={order === 'countdown' ? total : 1}>
+    {shown.map((it) => (
+      <li class:list={['entry', { podium: it.rank <= 3, champ: it.rank === 1 }]} id={`no-${it.rank}`} style={`--rank:${it.rank}`}>
+        <div class="num" aria-hidden="true">{it.rank}</div>
+        <div class="what">
+          <h3 class="t">
+            <span class="sr-only">Number {it.rank}: </span>{it.title}{' '}
+            {it.meta && <span class="m">{it.meta}</span>}
+          </h3>
+          <p class="v">{it.verdict}</p>
+          {it.note && <p class="n">{it.note}</p>}
+        </div>
+        {typeof it.score === 'number' && (
+          <div class="score" title={`${it.score} out of 10`}>
+            <span class="s">{it.score}</span><span class="of">/10</span>
+            <span class="bar" style={`--s:${it.score / 10}`} aria-hidden="true"></span>
+          </div>
+        )}
+      </li>
+    ))}
+  </ol>
+  {honourable && honourable.length > 0 && (
+    <div class="hm">
+      <p class="kicker kicker--plain">Honourable mentions</p>
+      <p>{honourable.join(' · ')}</p>
+    </div>
+  )}
+</section>
+
+<style>
+  .countdown { margin-block: 3rem 1rem; }
+  ol { list-style: none; margin: 0; padding: 0; border-top: 4px solid var(--rule); }
+  .entry {
+    display: grid; grid-template-columns: clamp(4.5rem, 12vw, 8.5rem) minmax(0, 1fr) auto; gap: 0 clamp(1rem, 3vw, 2rem);
+    align-items: start; padding-block: 1.6rem; border-bottom: 1px solid var(--rule-soft);
+  }
+  .num {
+    font-family: var(--font-display); font-weight: 900; line-height: 0.8; letter-spacing: -0.06em;
+    font-size: clamp(3.6rem, 10vw, 6.5rem); font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144;
+    color: var(--paper); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; text-align: right; font-variant-numeric: lining-nums;
+  }
+  .t { font-size: clamp(1.4rem, 1.1rem + 1vw, 2rem); font-weight: 700; letter-spacing: -0.015em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.7rem; font-variation-settings: 'SOFT' 40, 'opsz' 72; }
+  .m { font-family: var(--font-ui); font-size: 0.8rem; font-weight: 550; color: var(--ink-3); letter-spacing: 0.04em; }
+  .v { font-style: italic; font-size: 1.12rem; margin-top: 0.35rem; color: var(--ink); }
+  .n { color: var(--ink-2); margin-top: 0.5rem; font-size: 0.98rem; max-width: 60ch; }
+  .score { font-family: var(--font-ui); text-align: right; min-width: 4.5rem; padding-top: 0.3rem; }
+  .s { font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .of { color: var(--ink-3); font-size: 0.8rem; }
+  .bar { display: block; height: 4px; margin-top: 0.35rem; background: linear-gradient(90deg, var(--accent) calc(var(--s) * 100%), var(--rule-soft) 0); }
+
+  /* The podium gets filled numerals */
+  .podium .num { color: var(--accent); -webkit-text-stroke: 0; }
+
+  /* #1 gets the full treatment */
+  .champ {
+    background: var(--accent); color: var(--accent-ink); border-bottom: 0;
+    padding: clamp(1.5rem, 4vw, 2.5rem) clamp(1rem, 3vw, 2rem); margin-top: 1rem;
+    grid-template-columns: clamp(6rem, 18vw, 12rem) minmax(0, 1fr) auto;
+  }
+  .champ .num { color: var(--accent-ink); font-size: clamp(6rem, 18vw, 11rem); }
+  .champ .t { font-size: clamp(1.9rem, 1.3rem + 2.2vw, 3rem); }
+  .champ .m, .champ .of, .champ .n { color: var(--accent-ink); }
+  .champ .v { color: var(--accent-ink); font-size: 1.3rem; }
+  .champ .bar { background: linear-gradient(90deg, var(--accent-ink) calc(var(--s) * 100%), color-mix(in oklab, var(--accent-ink) 30%, transparent) 0); }
+
+  .hm { margin-top: 2rem; padding: 1.1rem 1.3rem; border: 1px dashed var(--rule-soft); }
+  .hm p + p { margin-top: 0.4rem; color: var(--ink-2); }
+
+  @media (max-width: 600px) {
+    .entry { grid-template-columns: 3.6rem minmax(0, 1fr); }
+    .champ { grid-template-columns: 1fr; }
+    .champ .num { text-align: left; margin-bottom: 0.5rem; }
+    .score { grid-column: 2; text-align: left; display: flex; align-items: baseline; gap: 0.2rem; margin-top: 0.6rem; }
+    .champ .score { grid-column: 1; }
+    .bar { width: 5rem; margin: 0 0 0 0.6rem; align-self: center; }
+  }
+
+  /* Entries drift in as you scroll (where supported) */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .entry { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+      @keyframes rise { from { opacity: 0; transform: translateY(1.5rem); } }
+    }
+  }
+</style>

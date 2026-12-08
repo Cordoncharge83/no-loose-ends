@@ -1,0 +1,72 @@
+---
+interface TierItem { title: string; note?: string }
+interface Tier { tier: string; label?: string; items: (string | TierItem)[] }
+interface Props { tiers: Tier[]; honourable?: string[] }
+const { tiers, honourable } = Astro.props;
+// The top tier gets the full accent (with light text). Lower tiers fade from 36% towards paper:
+// light enough that the page's ink stays readable on them for any section colour that passes the
+// contrast check in src/lib/theme.ts, in both themes.
+const strength = (i: number) => (i === 0 ? 100 : Math.round(36 - ((i - 1) / Math.max(1, tiers.length - 2)) * 28));
+const norm = (it: string | TierItem): TierItem => (typeof it === 'string' ? { title: it } : it);
+---
+<section class="tierlist" aria-label="Tier list">
+  {tiers.map((t, i) => (
+    <div class="row" style={`--mix:${strength(i)}%`}>
+      <h3 class="tier" id={`tierlist-${i}`}>
+        <span class="letter">{t.tier}</span>{' '}
+        {t.label && <span class="label">{t.label}</span>}
+      </h3>
+      <ul class="items" aria-labelledby={`tierlist-${i}`}>
+        {t.items.map(norm).map((it, j) => (
+          <li style={`--tilt:${((j * 7 + i * 3) % 5) - 2}`}>
+            <span class="it">{it.title}</span>{' '}
+            {it.note && <span class="note">{it.note}</span>}
+          </li>
+        ))}
+        {t.items.length === 0 && <li class="empty">Nothing. Yet.</li>}
+      </ul>
+    </div>
+  ))}
+  {honourable && honourable.length > 0 && (
+    <div class="hm">
+      <p class="kicker kicker--plain">Didn't make the board</p>
+      <p>{honourable.join(' · ')}</p>
+    </div>
+  )}
+</section>
+
+<style>
+  .tierlist { margin-block: 3rem 1rem; border: 2px solid var(--rule); }
+  .row { display: grid; grid-template-columns: clamp(5rem, 14vw, 9rem) minmax(0, 1fr); border-bottom: 2px solid var(--rule); }
+  .row:last-of-type { border-bottom: 0; }
+  .tier {
+    --bg: color-mix(in oklab, var(--accent) var(--mix), var(--paper-2));
+    background: var(--bg);
+    color: var(--ink);
+    display: grid; place-content: center; text-align: center; padding: 1rem 0.5rem; border-right: 2px solid var(--rule); gap: 0.25rem;
+    font-size: 1rem; font-weight: inherit; margin: 0;
+  }
+  .row:first-child .tier { color: var(--accent-ink); }
+  .letter { font-family: var(--font-display); font-weight: 900; font-size: clamp(2.8rem, 7vw, 4.5rem); line-height: 0.85; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+  .label { font-family: var(--font-ui); font-size: 0.7rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.2; }
+  .items { list-style: none; margin: 0; padding: 1rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-content: center; }
+  .items li {
+    background: var(--paper); border: 1.5px solid var(--ink); padding: 0.45rem 0.8rem; box-shadow: 3px 3px 0 var(--ink);
+    transform: rotate(calc(var(--tilt) * 0.6deg)); transition: transform 0.15s ease;
+    display: grid; gap: 0.1rem; max-width: 100%;
+  }
+  .items li:hover { transform: rotate(0) translateY(-2px); }
+  .it { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; line-height: 1.15; }
+  .note { font-family: var(--font-ui); font-size: 0.75rem; color: var(--ink-3); }
+  .items li.empty { border-style: dashed; box-shadow: none; color: var(--ink-3); font-style: italic; transform: none; }
+  .hm { padding: 1rem 1.2rem; border-top: 2px solid var(--rule); background: var(--paper-2); }
+  .hm p + p { margin-top: 0.4rem; color: var(--ink-2); }
+  @media (max-width: 560px) {
+    /* Each tier becomes a coloured band (letter + label) above its items. */
+    .row { grid-template-columns: minmax(0, 1fr); }
+    .tier { display: flex; align-items: baseline; justify-content: flex-start; gap: 0.75rem; text-align: left; padding: 0.6rem 0.9rem; border-right: 0; border-bottom: 2px solid var(--rule); }
+    .letter { font-size: 2.4rem; }
+    .label { font-size: 0.72rem; }
+    .items { padding: 0.75rem; gap: 0.5rem; }
+  }
+</style>

@@ -1,0 +1,266 @@
+/* ==========================================================================
+   No Loose Ends — design system
+   Paper & ink, a serif with opinions, and one accent colour per section.
+   ========================================================================== */
+
+@import '@fontsource-variable/fraunces/full.css';
+@import '@fontsource-variable/fraunces/full-italic.css';
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/newsreader/opsz-italic.css';
+@import '@fontsource-variable/instrument-sans/wdth.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';
+
+:root {
+  /* Type */
+  --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --font-body: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+  --font-ui: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* Paper & ink (light) */
+  --paper: #f3ede2;
+  --paper-2: #ebe3d4;
+  --paper-3: #e1d7c4;
+  --ink: #17140f;
+  --ink-2: #4a4339;
+  --ink-3: #665d52;
+  --rule: #17140f;
+  --rule-soft: color-mix(in oklab, var(--ink) 18%, transparent);
+  --selection: #ffd86b;
+
+  /* Section colours (--rankings, --tech, …) are generated from src/site.config.ts by src/lib/theme.ts */
+
+  /* Default accent (overridden per section via [data-section]) */
+  --accent: var(--ink);
+  --accent-ink: var(--paper);
+  --accent-wash: var(--paper-2);
+
+  /* Rhythm */
+  --gutter: clamp(16px, 4vw, 40px);
+  --max: 1280px;
+  --measure: 68ch;
+  --radius: 2px;
+
+  color-scheme: light;
+}
+
+/* Dark: a warm, inky night edition — not a grey inversion. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #15130f;
+    --paper-2: #1e1b16;
+    --paper-3: #2a261f;
+    --ink: #eee6d6;
+    --ink-2: #c3b9a7;
+    --ink-3: #958b7a;
+    --rule: #eee6d6;
+    --selection: #6b4f00;
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --paper: #15130f;
+  --paper-2: #1e1b16;
+  --paper-3: #2a261f;
+  --ink: #eee6d6;
+  --ink-2: #c3b9a7;
+  --ink-3: #958b7a;
+  --rule: #eee6d6;
+  --selection: #6b4f00;
+  color-scheme: dark;
+}
+
+
+/* ---------- Reset-ish ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: 1rem;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: clamp(1.0625rem, 0.98rem + 0.3vw, 1.1875rem);
+  line-height: 1.6;
+  font-optical-sizing: auto;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+/* Paper grain: a whisper of texture so the page doesn't feel like a screen. */
+:root { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+:root[data-theme='dark'] { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) { --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); } }
+body { background-image: var(--grain); }
+
+::selection { background: var(--selection); color: var(--ink); }
+img, svg, video { max-width: 100%; height: auto; display: block; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height: 1.05; margin: 0; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
+hr { border: 0; border-top: 1px solid var(--rule-soft); margin: 2.5rem 0; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip-link {
+  position: absolute; left: var(--gutter); top: -100px; z-index: 200;
+  background: var(--ink); color: var(--paper); padding: 0.5rem 0.9rem;
+  font-family: var(--font-ui); font-weight: 600; text-decoration: none;
+}
+.skip-link:focus { top: 0.75rem; }
+
+/* ---------- Layout primitives ---------- */
+.wrap { width: 100%; max-width: var(--max); margin-inline: auto; padding-inline: var(--gutter); }
+.rule { border: 0; border-top: 1px solid var(--rule); margin: 0; }
+.rule-double { border: 0; border-top: 3px double var(--rule); margin: 0; }
+.rule-thick { border: 0; border-top: 4px solid var(--rule); margin: 0; }
+
+/* ---------- Small type: kickers, labels, meta ---------- */
+.kicker {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.kicker::before {
+  content: '';
+  width: 0.62em; height: 0.62em;
+  background: currentColor;
+  border-radius: 50%;
+  flex: none;
+}
+.kicker--plain::before { display: none; }
+.meta {
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  align-items: center;
+}
+.meta > * + *::before { content: none; }
+.tag {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 550;
+  text-decoration: none;
+  padding: 0.2em 0.6em;
+  border: 1px solid var(--rule-soft);
+  border-radius: 999px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.tag:hover { border-color: var(--ink); color: var(--ink); }
+
+/* Headline link treatment: underline grows from the left on hover */
+.hl a { text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 2px no-repeat; transition: background-size 0.25s ease; }
+.hl a:hover, .hl a:focus-visible { background-size: 100% 2px; }
+
+/* ==========================================================================
+   Prose — the reading experience inside a post
+   ========================================================================== */
+.prose { max-width: var(--measure); }
+.prose > * + * { margin-top: 1.15em; }
+.prose h2 {
+  font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.1rem);
+  margin-top: 2.2em;
+  font-variation-settings: 'SOFT' 50, 'WONK' 0;
+  scroll-margin-top: 1.5rem;
+}
+.prose h3 { font-size: 1.35rem; margin-top: 1.8em; scroll-margin-top: 1.5rem; }
+.prose h2 + *, .prose h3 + * { margin-top: 0.6em; }
+.prose h2 a.heading-anchor, .prose h3 a.heading-anchor { text-decoration: none; }
+.prose a { color: var(--ink); text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+.prose a:hover { background: var(--accent-wash); }
+.prose strong { font-weight: 650; }
+.prose ul, .prose ol { padding-left: 1.3em; }
+.prose li + li { margin-top: 0.35em; }
+.prose li::marker { color: var(--accent); }
+.prose blockquote {
+  margin-inline: 0;
+  padding-left: 1.2em;
+  border-left: 3px solid var(--accent);
+  font-style: italic;
+  color: var(--ink-2);
+}
+.prose img { border: 1px solid var(--rule-soft); width: 100%; height: auto; }
+/* An image on its own line, with an *italic line* straight after it, becomes a captioned figure. */
+.prose p > img + em { display: block; margin-top: 0.6rem; font-family: var(--font-ui); font-style: normal; font-size: 0.82rem; color: var(--ink-3); }
+.prose figure { margin-inline: 0; }
+.prose figcaption { font-family: var(--font-ui); font-size: 0.82rem; color: var(--ink-3); margin-top: 0.6rem; }
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-ui);
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  display: block;
+  overflow-x: auto;
+}
+.prose th { text-align: left; border-bottom: 2px solid var(--rule); padding: 0.5rem 0.75rem 0.5rem 0; }
+.prose td { border-bottom: 1px solid var(--rule-soft); padding: 0.5rem 0.75rem 0.5rem 0; vertical-align: top; }
+.prose hr { width: 30%; margin-inline: auto; border-top: 1px solid var(--rule-soft); }
+
+/* Inline code & code blocks */
+.prose :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  background: var(--paper-2);
+  border: 1px solid var(--rule-soft);
+  padding: 0.08em 0.35em;
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+.prose pre {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.65;
+  padding: 1.1rem 1.25rem;
+  overflow-x: auto;
+  border: 1px solid var(--rule-soft);
+  border-left: 3px solid var(--accent);
+  background: var(--paper-2) !important;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  tab-size: 2;
+}
+@media (min-width: 900px) {
+  /* Code blocks are allowed to break out of the measure a little */
+  .prose pre { margin-right: -4rem; }
+}
+.prose pre code { font-family: inherit; }
+/* Shiki dual themes (defaultColor: false) */
+.astro-code, .astro-code span { color: var(--shiki-light); }
+:root[data-theme='dark'] .astro-code, :root[data-theme='dark'] .astro-code span { color: var(--shiki-dark); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .astro-code, :root:not([data-theme='light']) .astro-code span { color: var(--shiki-dark); }
+}
+
+/* Comments: nudge the theme greys up to AA on our paper-2 background */
+.astro-code span[style*='--shiki-light:#6E7781' i], .astro-code span[style*='--shiki-light:#66707B' i] { color: #535b66; }
+:root[data-theme='dark'] .astro-code span[style*='--shiki-dark:#768390' i] { color: #9aa5b1; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .astro-code span[style*='--shiki-dark:#768390' i] { color: #9aa5b1; }
+}
+
+/* Footnotes (GFM) */
+.prose .footnotes { font-size: 0.9em; color: var(--ink-2); border-top: 1px solid var(--rule-soft); margin-top: 3rem; padding-top: 1rem; }
+.prose .footnotes h2 { font-size: 1rem; font-family: var(--font-ui); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 0; }
+
+/* ---------- Motion preferences ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

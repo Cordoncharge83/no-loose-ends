@@ -1,0 +1,113 @@
+# No Loose Ends
+
+A personal magazine: rankings, technical write-ups and whatever else. Built with [Astro](https://astro.build); every post is a Markdown file in this repo.
+
+## Quick start
+
+```bash
+npm install
+npm run dev        # http://localhost:4321 (drafts visible, search disabled)
+npm run build      # static site in dist/, plus the search index
+npm run preview    # serve dist/ locally, search works here
+```
+
+## Writing
+
+```bash
+npm run new -- rankings "Best album openers"          # countdown template
+npm run new -- rankings "Every Pixar film" --ranking tiers
+npm run new -- tech "Building a thing"
+npm run new -- thoughts "On something"
+```
+
+New posts start as `draft: true`: visible in `npm run dev`, never in the built site. Flip it to `false` to publish.
+
+Posts live in `src/content/posts/<section>/<slug>.md(x)`. **The folder is the section** and **the filename is the URL**: `posts/tech/my-project.mdx` → `/tech/my-project/`.
+
+The full field reference and ranking formats are in the sample post `src/content/posts/tech/writing-a-post.mdx`, which also renders on the site at `/tech/writing-a-post/`. In short:
+
+```yaml
+---
+title: The headline
+description: The standfirst under it (also used for RSS and link previews)
+date: 2026-12-05
+updated: 2026-12-20        # optional
+tags: [movies, animation]  # optional
+featured: true             # optional: lead story on the front page
+pullquote: A line to set big on the cover   # optional
+draft: false
+ranking:                   # optional: makes it a countdown or tier list
+  format: countdown        # or: tiers
+  items:                   # best first
+    - title: Ratatouille
+      meta: 2007
+      verdict: One line.
+      score: 9.5
+---
+```
+
+### Images
+
+Put images in an `images/` folder beside the post and use `./` paths. Astro resizes them and converts them to WebP at build time, so drop in originals.
+
+```md
+![Describe what's in the picture.](./images/setup.jpg)
+*Optional caption: an italic line straight after the image.*
+```
+
+For a cover, add `cover: ./images/cover.jpg` and `coverAlt: …` to the frontmatter (the build refuses a cover without alt text). It shows under the headline, on cards, and as the link-preview image.
+
+The sample posts are there to show off the layouts. Rewrite them, or delete them, before you publish.
+
+## Customising
+
+| What | Where |
+| --- | --- |
+| Name, tagline, author, links | `src/site.config.ts` |
+| Sections, their colours and looks | `SECTIONS` in `src/site.config.ts` (see below) |
+| Colours, fonts, spacing | `src/styles/global.css` (`:root` and the dark-mode block) |
+| Domain (RSS, sitemap, canonical URLs) | `SITE_URL` in `astro.config.mjs` |
+| About page | `src/pages/about.astro` |
+
+### Adding a section
+
+1. Add an entry to `SECTIONS` in `src/site.config.ts`:
+
+   ```ts
+   books: {
+     title: 'Books',
+     blurb: 'What I read, and whether you should.',
+     kicker: 'Shelf',
+     color: { light: '#8a4b0f', dark: '#f0a45a' },
+     look: 'quiet',   // loud | grid | quiet | hud | plain
+   },
+   ```
+
+2. Create `src/content/posts/books/`. The key becomes the URL (`/books/`); the nav, front page, footer, archive, RSS feeds and `npm run new` pick it up.
+
+**Colours:** `light` is used on the cream paper, so it must be fairly dark; `dark` is used in the night theme, so it must be fairly bright. Both need 4.5:1 contrast. `npm run dev` warns and `npm run build` fails with a note saying "darker" or "brighter" if one isn't readable. A quick way to pick: choose the bright version first, then darken it until the build is happy.
+
+**Looks:** `loud` solid colour headers and big serif; `grid` graph paper, monospace and an "On this page" sidebar; `quiet` centred italics; `hud` angled game-UI panels with hazard stripes; `plain` just the colour.
+
+## Deploying
+
+It's a static site, so any static host works for free. Point it at this repo with:
+
+- **Build command:** `npm run build`
+- **Output directory:** `dist`
+
+Cloudflare Pages, Netlify and Vercel all detect Astro automatically; just make sure the build command includes the Pagefind step (`npm run build` does).
+
+## Structure
+
+```
+src/
+├── content/posts/{rankings,tech,thoughts,vct}/   your writing
+├── components/      Countdown, TierList, Cover, PostCard, Header…
+├── layouts/         BaseLayout (head, header, footer)
+├── lib/             post helpers (sections, reading time, tags, related posts)
+├── pages/           routes, RSS feeds, search, archive, tags
+├── styles/          global.css: the design system
+└── site.config.ts   identity + sections
+scripts/new-post.mjs
+```

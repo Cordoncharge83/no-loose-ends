@@ -1,0 +1,45 @@
+---
+import { SITE, SECTIONS, SECTION_SLUGS } from '../site.config';
+const year = new Date().getFullYear();
+---
+<footer class="site-footer">
+  <div class="wrap">
+    <hr class="rule-thick" />
+    <div class="grid">
+      <div class="sign">
+        <p class="name">{SITE.name}</p>
+        <p class="motto">{SITE.tagline}</p>
+      </div>
+      <nav aria-label="Footer">
+        <p class="label">Sections</p>
+        <ul>
+          {SECTION_SLUGS.map((s) => <li data-section={s}><a href={`/${s}/`}>{SECTIONS[s].title}</a></li>)}
+        </ul>
+      </nav>
+      <nav aria-label="More">
+        <p class="label">Elsewhere</p>
+        <ul>
+          <li><a href="/archive/">Archive</a></li>
+          <li><a href="/tags/">Tags</a></li>
+          <li><a href="/rss.xml">RSS feed</a></li>
+          {SITE.links.github && <li><a href={SITE.links.github} rel="me">GitHub</a></li>}
+          {SITE.links.email && <li><a href={SITE.links.email}>Email</a></li>}
+        </ul>
+      </nav>
+    </div>
+    <p class="colophon">© {SITE.startedYear === year ? year : `${SITE.startedYear}–${year}`} {SITE.author}. Written in Markdown, set in Fraunces &amp; Newsreader, built with Astro.</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer { margin-top: clamp(4rem, 8vw, 7rem); padding-bottom: 2.5rem; }
+  .grid { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 2rem; padding-top: 1.75rem; }
+  .name { font-family: var(--font-display); font-weight: 800; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1; letter-spacing: -0.02em; font-variation-settings: 'SOFT' 100, 'WONK' 1; }
+  .motto { color: var(--ink-2); margin-top: 0.5rem; font-style: italic; }
+  .label { font-family: var(--font-ui); font-size: 0.75rem; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 0.6rem; }
+  ul { list-style: none; margin: 0; padding: 0; font-family: var(--font-ui); font-size: 0.95rem; }
+  li + li { margin-top: 0.3rem; }
+  li[data-section] a { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+  .colophon { margin-top: 2.5rem; font-family: var(--font-ui); font-size: 0.8rem; color: var(--ink-3); }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr 1fr; } .sign { grid-column: 1 / -1; } }
+</style>

@@ -1,0 +1,29 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostCard from '../../components/PostCard.astro';
+import { getTags, type Post } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const tags = await getTags();
+  return [...tags].map(([tag, t]) => ({ params: { tag }, props: { label: t.label, posts: t.posts } }));
+}
+interface Props { label: string; posts: Post[] }
+const { label, posts } = Astro.props;
+---
+<BaseLayout title={`#${label}`} description={`Everything tagged ${label}.`}>
+  <div class="wrap">
+    <header class="head">
+      <p class="kicker kicker--plain"><a href="/tags/">All tags</a></p>
+      <h1>#{label}</h1>
+      <p>{posts.length} {posts.length === 1 ? 'piece' : 'pieces'} across the site.</p>
+    </header>
+    <div class="list">{posts.map((p) => <PostCard post={p} variant="row" headingLevel={2} />)}</div>
+  </div>
+</BaseLayout>
+<style>
+  .head { padding-block: clamp(2.5rem, 6vw, 4.5rem) 2rem; border-bottom: 4px solid var(--rule); display: grid; gap: 0.8rem; }
+  .head .kicker { color: var(--ink-3); }
+  h1 { font-size: clamp(2.6rem, 1rem + 7vw, 6rem); font-weight: 900; letter-spacing: -0.04em; line-height: 0.9; overflow-wrap: anywhere; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+  .head p:last-child { font-style: italic; color: var(--ink-2); }
+  .list :global(.card--row:first-child) { border-top: 0; }
+</style>

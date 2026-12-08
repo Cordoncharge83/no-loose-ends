@@ -1,0 +1,101 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout title="Search" description="Search everything on the site." noindex>
+  <div class="wrap">
+    <header class="head">
+      <h1>Search</h1>
+      <form class="box" role="search" onsubmit="return false">
+        <label for="q" class="sr-only">Search the site</label>
+        <input id="q" type="search" placeholder="Sitcoms, Astro, that one essay…" autocomplete="off" spellcheck="false" />
+      </form>
+      <p class="status" id="status" aria-live="polite"></p>
+    </header>
+    <ol class="results" id="results"></ol>
+  </div>
+</BaseLayout>
+
+<script>
+  type Result = { url: string; excerpt: string; meta: { title?: string; section?: string } };
+  type Pagefind = { search: (q: string) => Promise<{ results: { data: () => Promise<Result> }[] }>; init?: () => Promise<void> };
+
+  const input = document.getElementById('q') as HTMLInputElement;
+  const list = document.getElementById('results') as HTMLOListElement;
+  const status = document.getElementById('status') as HTMLParagraphElement;
+  let pagefind: Pagefind | null = null;
+  // Where the site lives. "/" normally; a relative prefix when the build is hosted under a sub-path.
+  const ROOT = document.querySelector<HTMLMetaElement>('meta[name=site-root]')?.content || '/';
+  // Pagefind already resolves result URLs against wherever its index is hosted;
+  // off the root we only need explicit index.html, as static hosts may not map folders to it.
+  const pageHref = (u: string) => (ROOT === '/' || !u.endsWith('/') ? u : u + 'index.html');
+  let seq = 0;
+
+  async function load(): Promise<Pagefind | null> {
+    if (pagefind) return pagefind;
+    try {
+      const path = new URL(ROOT + 'pagefind/pagefind.js', document.baseURI).href;
+      pagefind = (await import(/* @vite-ignore */ path)) as Pagefind;
+      await pagefind.init?.();
+      return pagefind;
+    } catch {
+      status.textContent = 'Search is only available on the built site (npm run build && npm run preview).';
+      return null;
+    }
+  }
+
+  function escape(s: string) {
+    return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+  }
+
+  async function run(q: string) {
+    const id = ++seq;
+    const url = new URL(location.href);
+    if (q) url.searchParams.set('q', q); else url.searchParams.delete('q');
+    history.replaceState(null, '', url);
+    if (!q.trim()) { list.innerHTML = ''; status.textContent = ''; return; }
+    const pf = await load();
+    if (!pf) return;
+    const res = await pf.search(q);
+    const data = await Promise.all(res.results.slice(0, 20).map((r) => r.data()));
+    if (id !== seq) return; // a newer query superseded this one
+    status.textContent = res.results.length === 0 ? `Nothing for “${q}”.` : `${res.results.length} ${res.results.length === 1 ? 'result' : 'results'}`;
+    list.innerHTML = data
+      // Pagefind already HTML-escapes excerpts (apart from its own <mark> tags); titles and URLs come back raw.
+      .map((d) => `<li><span class="rs">${escape(d.meta.section ?? '')}</span><a class="rt" href="${escape(pageHref(d.url))}">${escape(d.meta.title ?? d.url)}</a><p class="rx">${d.excerpt}</p></li>`)
+      .join('');
+  }
+
+  let t: number | undefined;
+  input.addEventListener('input', () => { clearTimeout(t); t = window.setTimeout(() => run(input.value), 150); });
+  const initial = new URL(location.href).searchParams.get('q');
+  if (initial) { input.value = initial; run(initial); }
+  input.focus();
+</script>
+
+<style>
+  .head { padding-block: clamp(2.5rem, 6vw, 4.5rem) 1.5rem; display: grid; gap: 1.5rem; }
+  h1 { font-size: clamp(3rem, 1rem + 8vw, 7rem); font-weight: 900; letter-spacing: -0.045em; line-height: 0.85; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+  .box input {
+    width: 100%; font: inherit; font-family: var(--font-display); font-size: clamp(1.4rem, 1rem + 2vw, 2.4rem); font-style: italic;
+    background: transparent; color: var(--ink); border: 0; border-bottom: 4px solid var(--rule); padding: 0.4rem 0; border-radius: 0;
+  }
+  .box input:focus { outline: none; }
+  .box input:focus-visible { box-shadow: 0 3px 0 0 var(--ink); }
+  .box input::-webkit-search-cancel-button {
+    -webkit-appearance: none; appearance: none; width: 0.55em; height: 0.55em; cursor: pointer; background: var(--ink-3);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1L1 9' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 1l8 8M9 1L1 9' stroke='black' stroke-width='1.4'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .box input::-webkit-search-cancel-button:hover { background: var(--ink); }
+  .box input::placeholder { color: var(--ink-3); }
+  .status { font-family: var(--font-ui); font-size: 0.85rem; color: var(--ink-3); min-height: 1.3em; }
+  .results { list-style: none; margin: 0; padding: 0; max-width: 52rem; }
+  .results :global(li) { border-top: 1px solid var(--rule-soft); position: relative; display: grid; gap: 0.3rem; padding-block: 1.2rem; }
+  .results :global(a.rt) { text-decoration: none; }
+  .results :global(a.rt)::after { content: ''; position: absolute; inset: 0; } /* the whole row is clickable */
+  .results :global(.rs) { font-family: var(--font-ui); font-size: 0.75rem; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
+  .results :global(.rt) { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.15; }
+  .results :global(li:hover a.rt), .results :global(a.rt:focus-visible) { text-decoration: underline; }
+  .results :global(.rx) { color: var(--ink-2); font-size: 0.98rem; }
+  .results :global(mark) { background: var(--selection); color: var(--ink); padding: 0 0.1em; }
+</style>

@@ -1,0 +1,224 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SectionNav from '../components/SectionNav.astro';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import PostCard from '../components/PostCard.astro';
+import { SITE, SECTIONS, SECTION_SLUGS } from '../site.config';
+import { getPosts, sectionOf, postUrl } from '../lib/posts';
+import { formatDate } from '../lib/format';
+
+const posts = await getPosts();
+
+// Every post appears on the front page at most once. Order of priority:
+// 1. The lead: the newest featured post, otherwise simply the newest post.
+const lead = posts.find((p) => p.data.featured) ?? posts[0];
+const rest = posts.filter((p) => p !== lead);
+
+// 2. The charts strip: the newest countdown ranking that isn't leading.
+const chart = rest.find((p) => p.data.ranking?.format === 'countdown');
+
+// 3. One column per section: its latest posts not already shown above.
+//    If that would leave a desk empty while the section has posts, allow the chart post back in.
+const DESK_SIZE = 2;
+const desks = SECTION_SLUGS.map((slug) => {
+  const inSection = rest.filter((p) => sectionOf(p) === slug);
+  let picks = inSection.filter((p) => p !== chart).slice(0, DESK_SIZE);
+  if (picks.length === 0) picks = inSection.slice(0, DESK_SIZE);
+  return { slug, ...SECTIONS[slug], posts: picks, total: inSection.length + (lead && sectionOf(lead) === slug ? 1 : 0) };
+});
+
+// 4. "Also in this issue": the newest posts that haven't appeared anywhere yet.
+const shown = new Set([chart, ...desks.flatMap((d) => d.posts)]);
+const alsoInside = rest.filter((p) => !shown.has(p)).slice(0, 4);
+const chartItems = chart?.data.ranking?.format === 'countdown' ? chart.data.ranking.items.slice(0, 5) : [];
+
+// The "edition" date is the newest post's date, so a static build never shows a stale "today".
+const edition = posts[0]?.data.date ?? new Date();
+const vol = edition.getUTCFullYear() - SITE.startedYear + 1;
+const roman = (n: number) => ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n - 1] ?? String(n);
+---
+<BaseLayout bareHeader>
+  <header class="masthead" slot="masthead">
+    <div class="wrap">
+      <div class="strip">
+        <span>Vol. {roman(vol)} · No. {posts.length}</span>
+        <time class="date" datetime={edition.toISOString().slice(0, 10)}>{edition.toLocaleDateString(SITE.locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}</time>
+        <span class="right"><a href="/rss.xml">RSS</a><ThemeToggle /></span>
+      </div>
+      <hr class="rule" />
+      <h1 class="name">
+        <a href="/">{SITE.name}</a>
+      </h1>
+      <p class="tagline">{SITE.tagline}</p>
+      <hr class="rule-double" />
+      <SectionNav class="mast-nav" />
+      <hr class="rule" />
+    </div>
+  </header>
+
+  {posts.length === 0 ? (
+    <section class="wrap empty">
+      <p>Nothing published yet. Add a Markdown file to <code>src/content/posts/&lt;section&gt;/</code> and it will appear here.</p>
+    </section>
+  ) : (
+    <>
+      <section class:list={['wrap', 'front', { 'front--solo': alsoInside.length === 0 }]} aria-label="Front page">
+        <div class="lead-slot">
+          <PostCard post={lead} variant="lead" headingLevel={2} />
+        </div>
+        {alsoInside.length > 0 && (
+          <section class="inside" aria-labelledby="inside-h">
+            <h2 id="inside-h" class="col-h">Also in this issue</h2>
+            <ol>
+              {alsoInside.map((p) => (
+                <li><PostCard post={p} variant="compact" /></li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </section>
+
+      {chart && chartItems.length > 0 && (
+        <section class="charts" data-section={sectionOf(chart)} aria-labelledby="charts-h">
+          <div class="wrap charts-inner">
+            <div class="charts-head">
+              <p class="kicker kicker--plain charts-kicker">The Charts</p>
+              <h2 id="charts-h" class="charts-title"><a href={postUrl(chart)}>{chart.data.title}</a></h2>
+              <a class="charts-more" href={postUrl(chart)}>See the full ranking →</a>
+            </div>
+            <ol class="charts-list">
+              {chartItems.map((it, i) => (
+                <li>
+                  <span class="cn">{i + 1}</span>
+                  <span class="ct">{it.title}</span>
+                  <span class="cv">{it.verdict}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      )}
+
+      <section class="wrap desks" aria-label="Sections" style={`--cols:${desks.length <= 4 ? desks.length : 3}`}>
+        {desks.map((d) => (
+          <div class="desk" data-section={d.slug} data-look={d.look}>
+            <div class="desk-head">
+              <h2 class="desk-title"><a href={`/${d.slug}/`}>{d.title}</a></h2>
+              <p class="desk-blurb">{d.blurb}</p>
+            </div>
+            {d.posts.length > 0 ? (
+              <div class="desk-posts">
+                {d.posts.map((p) => <PostCard post={p} showKicker={false} />)}
+              </div>
+            ) : (
+              <p class="desk-empty">{d.total > 0 ? 'The latest is up top.' : 'Nothing here yet, give it time.'}</p>
+            )}
+            <a class="desk-more" href={`/${d.slug}/`}>All {d.title === d.title.toUpperCase() ? d.title : d.title.toLowerCase()} →</a>
+          </div>
+        ))}
+      </section>
+
+      <section class="wrap colophon-strip" aria-label="Latest">
+        <p>
+          Last updated <strong>{formatDate(posts[0].data.date)}</strong> · {posts.length} {posts.length === 1 ? 'piece' : 'pieces'} so far ·{' '}
+          <a href="/archive/">The full archive</a>
+        </p>
+      </section>
+    </>
+  )}
+</BaseLayout>
+
+<style>
+  /* ---------- Masthead ---------- */
+  .masthead { padding-top: 1rem; }
+  .strip {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem;
+    font-family: var(--font-ui); font-size: 0.8rem; font-weight: 550; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2);
+    padding-bottom: 0.6rem;
+  }
+  .strip .right { justify-self: end; display: flex; align-items: center; gap: 1rem; }
+  .strip a { text-decoration: none; }
+  .strip a:hover { text-decoration: underline; }
+  .name {
+    text-align: center; margin: clamp(0.8rem, 2vw, 1.5rem) 0 0;
+    font-weight: 900; line-height: 0.82; letter-spacing: -0.045em;
+    font-size: clamp(3rem, 0.5rem + 10.4vw, 10.5rem);
+    font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144;
+  }
+  .name a { text-decoration: none; }
+  .tagline {
+    text-align: center; font-style: italic; font-size: clamp(1rem, 0.9rem + 0.6vw, 1.35rem); color: var(--ink-2);
+    margin: clamp(0.6rem, 1.5vw, 1.1rem) 0 clamp(0.9rem, 2vw, 1.4rem);
+  }
+  .masthead :global(.mast-nav) { padding-block: 0.45rem; }
+  .masthead :global(.mast-nav), .masthead :global(.mast-nav ul) { justify-content: center; }
+  @media (max-width: 640px) {
+    .strip { grid-template-columns: 1fr auto; }
+    .strip .date { display: none; }
+    .masthead :global(.mast-nav), .masthead :global(.mast-nav ul) { justify-content: flex-start; }
+  }
+
+  .empty { padding-block: 4rem; text-align: center; color: var(--ink-2); }
+
+  /* ---------- Front: lead + "also inside" ---------- */
+  .front {
+    display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: clamp(1.5rem, 3vw, 3rem);
+    padding-block: clamp(2rem, 4vw, 3rem);
+  }
+  .front--solo { grid-template-columns: minmax(0, 1fr); }
+  .inside { border-left: 1px solid var(--rule); padding-left: clamp(1.25rem, 2.5vw, 2rem); }
+  .col-h {
+    font-family: var(--font-ui); font-size: 0.78rem; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase;
+    padding-bottom: 0.6rem; border-bottom: 3px solid var(--rule);
+  }
+  .inside ol { list-style: none; margin: 0; padding: 0; counter-reset: inside; }
+  .inside li { counter-increment: inside; padding-block: 1rem; border-bottom: 1px solid var(--rule-soft); display: grid; grid-template-columns: 2rem 1fr; }
+  .inside li::before { content: counter(inside); font-family: var(--font-display); font-weight: 900; font-size: 1.6rem; line-height: 1; color: var(--ink-3); }
+  .inside li:last-child { border-bottom: 0; }
+  @media (max-width: 1060px) {
+    .front { grid-template-columns: minmax(0, 1fr); }
+    .front--solo { grid-template-columns: minmax(0, 1fr); }
+  .inside { border-left: 0; padding-left: 0; }
+    .inside ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); column-gap: 2rem; }
+  }
+
+  /* ---------- The Charts strip ---------- */
+  .charts { background: var(--accent); color: var(--accent-ink); margin-block: 1rem 0; }
+  .charts-inner { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: clamp(1.5rem, 4vw, 4rem); padding-block: clamp(2rem, 5vw, 3.5rem); align-items: center; }
+  .charts-kicker { color: var(--accent-ink); }
+  .charts-title { font-size: clamp(2rem, 1.2rem + 2.6vw, 3.4rem); font-weight: 800; letter-spacing: -0.03em; line-height: 0.95; margin-top: 0.6rem; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+  .charts-title a { text-decoration: none; }
+  .charts-title a:hover { text-decoration: underline; text-decoration-thickness: 3px; }
+  .charts-more { display: inline-block; margin-top: 1.2rem; font-family: var(--font-ui); font-weight: 650; font-size: 0.92rem; }
+  .charts :global(:focus-visible) { outline-color: var(--accent-ink); }
+  .charts-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid currentColor; }
+  .charts-list li { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); column-gap: 1rem; padding-block: 0.7rem; border-bottom: 1px solid color-mix(in oklab, var(--accent-ink) 35%, transparent); align-items: baseline; }
+  .cn { grid-row: span 2; font-family: var(--font-display); font-weight: 900; font-size: 2.6rem; line-height: 0.85; letter-spacing: -0.04em; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+  .ct { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; line-height: 1.1; }
+  .cv { font-style: italic; font-size: 0.95rem; color: var(--accent-ink); }
+  .charts-list li:first-child .cn { font-size: 3.4rem; }
+  .charts-list li:first-child .ct { font-size: 1.6rem; }
+  @media (max-width: 820px) { .charts-inner { grid-template-columns: minmax(0, 1fr); } }
+
+  /* ---------- Desks: one column per section ---------- */
+  .desks { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 3rem clamp(1.5rem, 3vw, 3rem); padding-top: clamp(2.5rem, 5vw, 4rem); }
+  @media (max-width: 1100px) { .desks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .desk { display: flex; flex-direction: column; }
+  .desk-head { border-top: 6px solid var(--accent); padding-top: 0.9rem; margin-bottom: 1.5rem; }
+  .desk-title { font-size: clamp(2rem, 1.4rem + 1.6vw, 2.8rem); font-weight: 800; letter-spacing: -0.03em; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+  .desk-title a { text-decoration: none; color: var(--accent); }
+  .desk-blurb { color: var(--ink-2); font-size: 0.98rem; font-style: italic; margin-top: 0.4rem; line-height: 1.4; max-width: var(--measure); }
+  .desk-posts { display: grid; gap: 1.6rem; }
+  .desk-posts > :global(* + *) { padding-top: 1.6rem; border-top: 1px solid var(--rule-soft); }
+  .desk-empty { color: var(--ink-3); font-style: italic; }
+  .desk-more { margin-top: 1.8rem; font-family: var(--font-ui); font-weight: 650; font-size: 0.88rem; color: var(--accent); text-decoration: none; }
+  .desk-more:hover { text-decoration: underline; }
+  .desk[data-look='grid'] .desk-title { font-variation-settings: 'SOFT' 0, 'WONK' 0, 'opsz' 144; }
+  .desk[data-look='quiet'] .desk-title { font-style: italic; font-weight: 600; }
+  .desk[data-look='hud'] .desk-title { font-family: var(--font-ui); font-stretch: 75%; font-weight: 700; text-transform: uppercase; letter-spacing: -0.01em; }
+  .desk[data-look='hud'] .desk-head { border-top: 0; padding-top: 1rem; background: repeating-linear-gradient(-45deg, var(--accent) 0 6px, transparent 6px 12px) top / 100% 6px no-repeat; }
+  @media (max-width: 700px) { .desks { grid-template-columns: minmax(0, 1fr); } }
+
+  .colophon-strip { margin-top: 4rem; text-align: center; font-family: var(--font-ui); font-size: 0.88rem; color: var(--ink-3); }
+  .colophon-strip strong { color: var(--ink-2); font-weight: 650; }
+</style>
