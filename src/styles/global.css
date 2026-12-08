@@ -197,7 +197,11 @@ hr { border: 0; border-top: 1px solid var(--rule-soft); margin: 2.5rem 0; }
   font-style: italic;
   color: var(--ink-2);
 }
-.prose img { border: 1px solid var(--rule-soft); width: 100%; height: auto; }
+/* Fill the column, but never taller than most of the screen (tall diagrams, phone screenshots). */
+.prose img {
+  border: 1px solid var(--rule-soft); width: 100%; height: auto;
+  max-height: min(85vh, 56rem); object-fit: contain; background: var(--paper-2);
+}
 /* An image on its own line, with an *italic line* straight after it, becomes a captioned figure. */
 .prose p > img + em { display: block; margin-top: 0.6rem; font-family: var(--font-ui); font-style: normal; font-size: 0.82rem; color: var(--ink-3); }
 .prose figure { margin-inline: 0; }

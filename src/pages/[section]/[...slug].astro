@@ -61,7 +61,8 @@ const ogImage = cover ? (await getImage({ src: cover, width: 1200, format: 'jpg'
       {showToc && (
         <nav class="toc" aria-label="On this page">
           <p class="kicker kicker--plain">On this page</p>
-          <ol>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+          {/* The list numbers itself, so drop a number the heading already has ("1. Intro" -> "Intro"). */}
+          <ol>{toc.map((h) => <li><a href={`#${h.slug}`}>{h.text.replace(/^\d+[.)]\s+/, '')}</a></li>)}</ol>
         </nav>
       )}
       <div class="content">
