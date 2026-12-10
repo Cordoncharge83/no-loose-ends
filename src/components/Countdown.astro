@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import { writeupHtml } from '../lib/writeup';
 /**
  * A chart-show countdown. Items arrive best-first from frontmatter;
  * we number them, then (by default) reveal from the bottom of the list up to #1.
@@ -11,28 +12,27 @@ const { items, order = 'countdown', honourable } = Astro.props;
 const numbered = items.map((item, i) => ({ ...item, rank: i + 1 }));
 const shown = order === 'countdown' ? [...numbered].reverse() : numbered;
 const total = items.length;
-// When any entry has a picture, every entry gets a picture column so the titles stay lined up.
+// When any entry has a picture, entries without one are indented to match, so the titles stay lined up.
 const withPics = items.some((it) => it.image);
 ---
 <section class:list={['countdown', { 'with-pics': withPics }]} aria-label={`Ranking, ${total} entries`}>
   <ol reversed={order === 'countdown'} start={order === 'countdown' ? total : 1}>
     {shown.map((it) => (
-      <li class:list={['entry', { podium: it.rank <= 3, champ: it.rank === 1 }]} id={`no-${it.rank}`} style={`--rank:${it.rank}`}>
+      <li class:list={['entry', { podium: it.rank <= 3, champ: it.rank === 1, 'has-pic': it.image }]} id={`no-${it.rank}`} style={`--rank:${it.rank}`}>
         <div class="num" aria-hidden="true">{it.rank}</div>
-        {withPics && (
-          <div class="pic">
-            {it.image && (
-              <Image src={it.image} alt="" widths={[160, 320, 480]} sizes={it.rank === 1 ? '(max-width: 600px) 7rem, 10rem' : '(max-width: 600px) 4.2rem, 7rem'} />
-            )}
-          </div>
-        )}
         <div class="what">
+          {/* The picture floats at the start of the text, so a long write-up flows on underneath it. */}
+          {it.image && (
+            <div class="pic">
+              <Image src={it.image} alt="" widths={[160, 320, 480]} sizes={it.rank === 1 ? '(max-width: 600px) 7rem, 10rem' : '(max-width: 600px) 4.2rem, 7rem'} />
+            </div>
+          )}
           <h3 class="t">
             <span class="sr-only">Number {it.rank}: </span>{it.title}{' '}
             {it.meta && <span class="m">{it.meta}</span>}
           </h3>
           <p class="v">{it.verdict}</p>
-          {it.note && <p class="n">{it.note}</p>}
+          {it.note && <div class="n" set:html={writeupHtml(it.note)} />}
         </div>
         {typeof it.score === 'number' && (
           <div class="score" title={`${it.score} out of 10`}>
@@ -66,7 +66,11 @@ const withPics = items.some((it) => it.image);
   .t { font-size: clamp(1.4rem, 1.1rem + 1vw, 2rem); font-weight: 700; letter-spacing: -0.015em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.7rem; font-variation-settings: 'SOFT' 40, 'opsz' 72; }
   .m { font-family: var(--font-ui); font-size: 0.8rem; font-weight: 550; color: var(--ink-3); letter-spacing: 0.04em; }
   .v { font-style: italic; font-size: 1.12rem; margin-top: 0.35rem; color: var(--ink); }
-  .n { color: var(--ink-2); margin-top: 0.5rem; font-size: 0.98rem; max-width: 60ch; }
+  .what { display: flow-root; } /* holds the floated picture */
+  /* The write-up: as long as you like, in paragraphs */
+  .n { color: var(--ink-2); margin-top: 0.75rem; font-size: 1.02rem; line-height: 1.6; max-width: 68ch; }
+  .n :global(p + p) { margin-top: 0.75em; }
+  .n :global(a) { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 0.15em; }
   .score { font-family: var(--font-ui); text-align: right; min-width: 4.5rem; padding-top: 0.3rem; }
   .s { font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
   .of { color: var(--ink-3); font-size: 0.8rem; }
@@ -84,12 +88,15 @@ const withPics = items.some((it) => it.image);
   .champ .num { color: var(--accent-ink); font-size: clamp(6rem, 18vw, 11rem); }
   .champ .t { font-size: clamp(1.9rem, 1.3rem + 2.2vw, 3rem); }
   .champ .m, .champ .of, .champ .n { color: var(--accent-ink); }
+  .champ .n :global(a) { text-decoration-color: currentColor; }
   .champ .v { color: var(--accent-ink); font-size: 1.3rem; }
   .champ .bar { background: linear-gradient(90deg, var(--accent-ink) calc(var(--s) * 100%), color-mix(in oklab, var(--accent-ink) 30%, transparent) 0); }
 
-  /* Pictures (posters, covers): a column between the number and the title */
-  .with-pics .entry { grid-template-columns: clamp(4.5rem, 12vw, 8.5rem) clamp(4.5rem, 10vw, 7rem) minmax(0, 1fr) auto; }
-  .with-pics .champ { grid-template-columns: clamp(6rem, 18vw, 12rem) clamp(6.5rem, 15vw, 10rem) minmax(0, 1fr) auto; }
+  /* Pictures (posters, covers): beside the title, with the text flowing on underneath */
+  .with-pics { --pic-w: clamp(4.5rem, 10vw, 7rem); --pic-gap: clamp(1rem, 2.5vw, 1.5rem); }
+  .with-pics .champ { --pic-w: clamp(6.5rem, 15vw, 10rem); }
+  .pic { float: left; width: var(--pic-w); margin: 0.2rem var(--pic-gap) 0.8rem 0; }
+  .with-pics .entry:not(.has-pic) .what { padding-left: calc(var(--pic-w) + var(--pic-gap)); }
   .pic img {
     display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover;
     border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); background: var(--paper-2);
@@ -107,14 +114,8 @@ const withPics = items.some((it) => it.image);
     .score { grid-column: 2; text-align: left; display: flex; align-items: baseline; gap: 0.2rem; margin-top: 0.6rem; }
     .champ .score { grid-column: 1; }
     .bar { width: 5rem; margin: 0 0 0 0.6rem; align-self: center; }
-    .with-pics .entry { grid-template-columns: 3.6rem 4.2rem minmax(0, 1fr); }
-    /* The picture spans two rows, so the score sits right under the text, not under the picture */
-    .with-pics .pic { grid-row: span 2; }
-    .with-pics .score { grid-column: 3; }
-    /* #1: the number on its own line, then the picture beside the title */
-    .with-pics .champ { grid-template-columns: 7rem minmax(0, 1fr); }
-    .with-pics .champ .num { grid-column: 1 / -1; }
-    .with-pics .champ .score { grid-column: 2; }
+    .with-pics { --pic-w: 4.2rem; --pic-gap: 0.9rem; }
+    .with-pics .champ { --pic-w: 7rem; }
   }
 
   /* Entries drift in as you scroll (where supported) */

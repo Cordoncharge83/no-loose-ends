@@ -17,7 +17,8 @@ function rankingSchema(image: ImageFunction) {
     meta: text.optional(),
     /** Your one-line verdict. */
     verdict: z.string(),
-    /** Optional longer note shown under the verdict. Markdown is not parsed here. */
+    /** Optional write-up under the verdict, as long as you like: blank lines make paragraphs; **bold**, *italic*
+     *  and [links](https://…) work (see src/lib/writeup.ts). */
     note: z.string().optional(),
     /** Optional score, e.g. 9.5 — displayed as "9.5/10". */
     score: z.number().min(0).max(10).optional(),

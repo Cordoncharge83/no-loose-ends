@@ -62,8 +62,14 @@ Ranking entries can have a picture each (a poster, an album cover). Add `image:`
 ```yaml
     - title: The Office
       verdict: One line.
+      note: |-
+        A write-up as long as you like. A blank line starts a new paragraph.
+
+        **bold**, *italic* and [links](https://example.com) work.
       image: ./images/the-office.jpg
 ```
+
+The verdict is set big and in italics, so keep it short; the `note` is the entry's write-up.
 
 Portrait pictures fit best; anything else is cropped to a 2:3 poster shape.
 
