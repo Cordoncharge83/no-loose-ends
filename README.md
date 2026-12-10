@@ -57,6 +57,16 @@ Put images in an `images/` folder beside the post and use `./` paths. Astro resi
 
 For a cover, add `cover: ./images/cover.jpg` and `coverAlt: …` to the frontmatter (the build refuses a cover without alt text). It shows under the headline, on cards, and as the link-preview image.
 
+Ranking entries can have a picture each (a poster, an album cover). Add `image:` to a countdown item, or to a tier-list item written as an object:
+
+```yaml
+    - title: The Office
+      verdict: One line.
+      image: ./images/the-office.jpg
+```
+
+Portrait pictures fit best; anything else is cropped to a 2:3 poster shape.
+
 The sample posts are there to show off the layouts. Rewrite them, or delete them, before you publish.
 
 ## Customising

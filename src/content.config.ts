@@ -1,47 +1,63 @@
-import { defineCollection } from 'astro:content';
+import { defineCollection, type ImageFunction } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 /** Text that YAML might read as a number (a year like 2007, a film called 1917). */
 const text = z.union([z.string(), z.number()]).transform(String);
 
-/** One entry in a countdown ranking. List them best-first (#1 at the top of the file). */
-const rankedItem = z.object({
-  title: text,
-  /** e.g. a year, "2005–2013", or "S1–S4" */
-  meta: text.optional(),
-  /** Your one-line verdict. */
-  verdict: z.string(),
-  /** Optional longer note shown under the verdict. Markdown is not parsed here. */
-  note: z.string().optional(),
-  /** Optional score, e.g. 9.5 — displayed as "9.5/10". */
-  score: z.number().min(0).max(10).optional(),
-});
+/**
+ * The ranking schemas take Astro's `image()` helper, so each entry can have its own picture (a poster, a cover):
+ * a path relative to the post, e.g. ./images/my-post/the-office.jpg. It is resized and optimised like any image.
+ */
+function rankingSchema(image: ImageFunction) {
+  /** One entry in a countdown ranking. List them best-first (#1 at the top of the file). */
+  const rankedItem = z.object({
+    title: text,
+    /** e.g. a year, "2005–2013", or "S1–S4" */
+    meta: text.optional(),
+    /** Your one-line verdict. */
+    verdict: z.string(),
+    /** Optional longer note shown under the verdict. Markdown is not parsed here. */
+    note: z.string().optional(),
+    /** Optional score, e.g. 9.5 — displayed as "9.5/10". */
+    score: z.number().min(0).max(10).optional(),
+    /** Optional picture shown next to the entry, e.g. a poster. */
+    image: image().optional(),
+  });
 
-const tierItem = z.union([text, z.object({ title: text, note: z.string().optional() })]);
+  const tierItem = z.union([
+    text,
+    z.object({
+      title: text,
+      note: z.string().optional(),
+      /** Optional picture: the item becomes a poster tile. */
+      image: image().optional(),
+    }),
+  ]);
 
-const ranking = z.discriminatedUnion('format', [
-  z.object({
-    format: z.literal('countdown'),
-    /** "countdown" reveals from last to #1; "top-down" starts at #1. */
-    order: z.enum(['countdown', 'top-down']).default('countdown'),
-    items: z.array(rankedItem).min(1),
-    honourable: z.array(text).optional(),
-  }),
-  z.object({
-    format: z.literal('tiers'),
-    tiers: z
-      .array(
-        z.object({
-          tier: text, // "S", "A", "B" ... or anything you like
-          label: z.string().optional(), // e.g. "Perfect television"
-          items: z.array(tierItem),
-        }),
-      )
-      .min(1),
-    honourable: z.array(text).optional(),
-  }),
-]);
+  return z.discriminatedUnion('format', [
+    z.object({
+      format: z.literal('countdown'),
+      /** "countdown" reveals from last to #1; "top-down" starts at #1. */
+      order: z.enum(['countdown', 'top-down']).default('countdown'),
+      items: z.array(rankedItem).min(1),
+      honourable: z.array(text).optional(),
+    }),
+    z.object({
+      format: z.literal('tiers'),
+      tiers: z
+        .array(
+          z.object({
+            tier: text, // "S", "A", "B" ... or anything you like
+            label: z.string().optional(), // e.g. "Perfect television"
+            items: z.array(tierItem),
+          }),
+        )
+        .min(1),
+      honourable: z.array(text).optional(),
+    }),
+  ]);
+}
 
 const posts = defineCollection({
   // Posts live in src/content/posts/<section>/<slug>.md(x).
@@ -62,7 +78,7 @@ const posts = defineCollection({
     featured: z.boolean().default(false),
     /** A line pulled from the post, shown big on the front page when it leads. */
     pullquote: z.string().optional(),
-    ranking: ranking.optional(),
+    ranking: rankingSchema(image).optional(),
     /** A cover image, path relative to the post file, e.g. ./images/my-cover.jpg */
     cover: image().optional(),
     /** Describe the cover for people who can't see it. Required when there's a cover. */

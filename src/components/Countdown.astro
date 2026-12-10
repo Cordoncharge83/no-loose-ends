@@ -1,20 +1,31 @@
 ---
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 /**
  * A chart-show countdown. Items arrive best-first from frontmatter;
  * we number them, then (by default) reveal from the bottom of the list up to #1.
  */
-interface Item { title: string; meta?: string; verdict: string; note?: string; score?: number }
+interface Item { title: string; meta?: string; verdict: string; note?: string; score?: number; image?: ImageMetadata }
 interface Props { items: Item[]; order?: 'countdown' | 'top-down'; honourable?: string[] }
 const { items, order = 'countdown', honourable } = Astro.props;
 const numbered = items.map((item, i) => ({ ...item, rank: i + 1 }));
 const shown = order === 'countdown' ? [...numbered].reverse() : numbered;
 const total = items.length;
+// When any entry has a picture, every entry gets a picture column so the titles stay lined up.
+const withPics = items.some((it) => it.image);
 ---
-<section class="countdown" aria-label={`Ranking, ${total} entries`}>
+<section class:list={['countdown', { 'with-pics': withPics }]} aria-label={`Ranking, ${total} entries`}>
   <ol reversed={order === 'countdown'} start={order === 'countdown' ? total : 1}>
     {shown.map((it) => (
       <li class:list={['entry', { podium: it.rank <= 3, champ: it.rank === 1 }]} id={`no-${it.rank}`} style={`--rank:${it.rank}`}>
         <div class="num" aria-hidden="true">{it.rank}</div>
+        {withPics && (
+          <div class="pic">
+            {it.image && (
+              <Image src={it.image} alt="" widths={[160, 320, 480]} sizes={it.rank === 1 ? '(max-width: 600px) 7rem, 10rem' : '(max-width: 600px) 4.2rem, 7rem'} />
+            )}
+          </div>
+        )}
         <div class="what">
           <h3 class="t">
             <span class="sr-only">Number {it.rank}: </span>{it.title}{' '}
@@ -76,6 +87,16 @@ const total = items.length;
   .champ .v { color: var(--accent-ink); font-size: 1.3rem; }
   .champ .bar { background: linear-gradient(90deg, var(--accent-ink) calc(var(--s) * 100%), color-mix(in oklab, var(--accent-ink) 30%, transparent) 0); }
 
+  /* Pictures (posters, covers): a column between the number and the title */
+  .with-pics .entry { grid-template-columns: clamp(4.5rem, 12vw, 8.5rem) clamp(4.5rem, 10vw, 7rem) minmax(0, 1fr) auto; }
+  .with-pics .champ { grid-template-columns: clamp(6rem, 18vw, 12rem) clamp(6.5rem, 15vw, 10rem) minmax(0, 1fr) auto; }
+  .pic img {
+    display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover;
+    border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); background: var(--paper-2);
+  }
+  .podium .pic img { box-shadow: 4px 4px 0 var(--accent); }
+  .champ .pic img { border-color: var(--accent-ink); box-shadow: 6px 6px 0 var(--accent-ink); }
+
   .hm { margin-top: 2rem; padding: 1.1rem 1.3rem; border: 1px dashed var(--rule-soft); }
   .hm p + p { margin-top: 0.4rem; color: var(--ink-2); }
 
@@ -86,6 +107,14 @@ const total = items.length;
     .score { grid-column: 2; text-align: left; display: flex; align-items: baseline; gap: 0.2rem; margin-top: 0.6rem; }
     .champ .score { grid-column: 1; }
     .bar { width: 5rem; margin: 0 0 0 0.6rem; align-self: center; }
+    .with-pics .entry { grid-template-columns: 3.6rem 4.2rem minmax(0, 1fr); }
+    /* The picture spans two rows, so the score sits right under the text, not under the picture */
+    .with-pics .pic { grid-row: span 2; }
+    .with-pics .score { grid-column: 3; }
+    /* #1: the number on its own line, then the picture beside the title */
+    .with-pics .champ { grid-template-columns: 7rem minmax(0, 1fr); }
+    .with-pics .champ .num { grid-column: 1 / -1; }
+    .with-pics .champ .score { grid-column: 2; }
   }
 
   /* Entries drift in as you scroll (where supported) */

@@ -46,12 +46,15 @@ ranking:
       verdict: A film about art that is, itself, the argument.
       note: Optional longer aside under the verdict.
       score: 9.5            # optional, out of 10
+      image: ./images/ratatouille.jpg   # optional: a poster or cover
   honourable: [Soul, Toy Story 2]
 ```
 
+Give one entry a picture and every entry gets a picture column, so the titles stay lined up. Portrait pictures fit best; anything else is cropped to a 2:3 poster shape.
+
 ## Tier lists
 
-Tiers go top to bottom. The top tier gets the section's full colour and each tier below it fades towards the paper. Items can be plain strings, or objects when you want a note.
+Tiers go top to bottom. The top tier gets the section's full colour and each tier below it fades towards the paper. Items can be plain strings, or objects when you want a note or a picture. An item with a picture becomes a small poster tile.
 
 ```yaml
 ranking:
@@ -63,6 +66,7 @@ ranking:
         - Gravity Falls
         - title: The Simpsons
           note: Seasons 3–8
+          image: ./images/the-simpsons.jpg   # optional
 ```
 
 > Watch out for colons. `- Avatar: The Last Airbender` is YAML for "a key called Avatar". Wrap titles like that in quotes.
