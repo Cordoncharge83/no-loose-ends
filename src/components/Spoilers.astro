@@ -1,0 +1,23 @@
+---
+/**
+ * Makes ||spoilers|| clickable (the markup comes from src/lib/spoilers.mjs and src/lib/writeup.ts).
+ * Clicking "Reveal spoiler" shows the text in its place and moves focus to it. Without JavaScript the text is
+ * simply shown.
+ */
+---
+<noscript><style is:inline>.spoiler__btn { display: none !important; } .spoiler__text[hidden] { display: inline !important; }</style></noscript>
+<script>
+  document.addEventListener('click', (event) => {
+    const button = (event.target as Element | null)?.closest?.('.spoiler__btn');
+    if (!button) return;
+    const spoiler = button.parentElement!;
+    const text = spoiler.querySelector<HTMLElement>('.spoiler__text');
+    if (!text) return;
+    text.hidden = false;
+    text.tabIndex = -1;
+    spoiler.classList.add('is-revealed');
+    spoiler.removeAttribute('data-pagefind-ignore');
+    button.remove();
+    text.focus({ preventScroll: true });
+  });
+</script>

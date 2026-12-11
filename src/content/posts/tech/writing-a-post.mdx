@@ -105,6 +105,10 @@ For a cover, add `cover: ./images/cover.jpg` and a `coverAlt` to the frontmatter
 
 The text in the square brackets is the alt text, read out by screen readers and shown if the image fails to load. Describe what's in the picture, not "image of".
 
+## Spoilers
+
+Wrap text in double bars and it stays hidden until the reader clicks it: `||the butler did it||` gives you ||the butler did it||. It works in the text and in countdown write-ups, can hold **bold** and links, and stays out of the site search. The bars have to hug the text, so `a || b` is left alone. Not in headings or tables.
+
 ## Adding a section
 
 Open `src/site.config.ts`, copy one of the entries in `SECTIONS`, and change it:

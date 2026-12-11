@@ -73,6 +73,10 @@ The verdict is set big and in italics, so keep it short; the `note` is the entry
 
 Portrait pictures fit best; anything else is cropped to a 2:3 poster shape.
 
+### Spoilers
+
+Wrap text in double bars to hide it until the reader clicks: `||the butler did it||`. It works in the text and in countdown write-ups (not in headings or tables), and the hidden text stays out of the site search. The plugin is `src/lib/spoilers.mjs`, wired up in `astro.config.mjs`.
+
 The sample posts are there to show off the layouts. Rewrite them, or delete them, before you publish.
 
 ## Customising
