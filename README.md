@@ -73,6 +73,8 @@ The verdict is set big and in italics, so keep it short; the `note` is the entry
 
 Portrait pictures fit best; anything else is cropped to a 2:3 poster shape.
 
+For a bigger, film-like countdown, add `style: cinematic` under `format: countdown`. Each entry becomes a large, wide picture with the rank and title laid over it, and the verdict and write-up underneath. Use wide (16:9) pictures, at least 1600 pixels across; they're cropped to fit. An entry without a picture gets a plain title card. Leave `style` out (or write `style: classic`) for the poster look.
+
 ### Spoilers
 
 Wrap text in double bars to hide it until the reader clicks: `||the butler did it||`. It works in the text and in countdown write-ups (not in headings or tables), and the hidden text stays out of the site search. The plugin is `src/lib/spoilers.mjs`, wired up in `astro.config.mjs`.

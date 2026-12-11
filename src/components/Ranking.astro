@@ -1,9 +1,11 @@
 ---
 import Countdown from './Countdown.astro';
+import CinematicCountdown from './CinematicCountdown.astro';
 import TierList from './TierList.astro';
 import type { Post } from '../lib/posts';
 interface Props { ranking: NonNullable<Post['data']['ranking']> }
 const { ranking } = Astro.props;
 ---
-{ranking.format === 'countdown' && <Countdown items={ranking.items} order={ranking.order} honourable={ranking.honourable} />}
+{ranking.format === 'countdown' && ranking.style === 'cinematic' && <CinematicCountdown items={ranking.items} order={ranking.order} honourable={ranking.honourable} />}
+{ranking.format === 'countdown' && ranking.style !== 'cinematic' && <Countdown items={ranking.items} order={ranking.order} honourable={ranking.honourable} />}
 {ranking.format === 'tiers' && <TierList tiers={ranking.tiers} honourable={ranking.honourable} />}

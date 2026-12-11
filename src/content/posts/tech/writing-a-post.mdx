@@ -65,6 +65,23 @@ The **verdict** is the one punchy line, set big and in italics. Say everything e
 
 A picture sits beside the title, and the write-up flows on underneath it. If only some entries have pictures, the others are indented to match, so the titles stay lined up. Portrait pictures fit best; anything else is cropped to a 2:3 poster shape.
 
+### The cinematic style
+
+For something grander (ranking games, films, places), add `style: cinematic`:
+
+```yaml
+ranking:
+  format: countdown
+  style: cinematic      # or classic, the default
+  items:
+    - title: Elden Ring
+      meta: 2022
+      verdict: The open world the series was always heading for.
+      image: ./images/elden-ring.jpg
+```
+
+Each entry becomes a big, wide picture with the number and title laid over the bottom of it, like a film still, with the verdict and write-up underneath. Wide pictures work best here (16:9, at least 1600 pixels across), the opposite of the classic posters. The bottom of the picture is darkened so the title stays readable on any picture. An entry without a picture gets a plain title card in the section's colour.
+
 ## Tier lists
 
 Tiers go top to bottom. The top tier gets the section's full colour and each tier below it fades towards the paper. Items can be plain strings, or objects when you want a note or a picture. An item with a picture becomes a small poster tile.

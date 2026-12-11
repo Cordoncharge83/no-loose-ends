@@ -1,0 +1,140 @@
+---
+/**
+ * The cinematic countdown (`style: cinematic`): each entry is a big, wide picture with its rank and title laid over
+ * it, like a film still, and the verdict and write-up underneath. Same data and order as the classic Countdown.
+ * Wide (landscape) pictures work best; an entry without one gets a plain title card in the section colour.
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { writeupHtml } from '../lib/writeup';
+
+interface Item { title: string; meta?: string; verdict: string; note?: string; score?: number; image?: ImageMetadata }
+interface Props { items: Item[]; order?: 'countdown' | 'top-down'; honourable?: string[] }
+const { items, order = 'countdown', honourable } = Astro.props;
+const numbered = items.map((item, i) => ({ ...item, rank: i + 1 }));
+const shown = order === 'countdown' ? [...numbered].reverse() : numbered;
+const total = items.length;
+---
+<section class="cine" aria-label={`Ranking, ${total} entries`}>
+  <ol reversed={order === 'countdown'} start={order === 'countdown' ? total : 1}>
+    {shown.map((it) => (
+      <li class:list={['entry', { podium: it.rank <= 3, champ: it.rank === 1 }]} id={`no-${it.rank}`}>
+        <div class:list={['frame', { 'frame--plain': !it.image }]}>
+          {it.image && (
+            <Image src={it.image} alt="" class="still" widths={[640, 960, 1280, 1600, 2048]}
+              sizes="(min-width: 72rem) 64rem, (min-width: 56rem) 52rem, 100vw" />
+          )}
+          <div class="shade" aria-hidden="true"></div>
+          {it.rank === 1 && <span class="tag" aria-hidden="true">Number one</span>}
+          {typeof it.score === 'number' && (
+            <div class="score" title={`${it.score} out of 10`}>{it.score}<span class="of">/10</span></div>
+          )}
+          <div class="cap">
+            <span class="num" aria-hidden="true">{it.rank}</span>
+            <h3 class="t">
+              <span class="sr-only">Number {it.rank}: </span>{it.title}
+              {it.meta && <span class="m">{it.meta}</span>}
+            </h3>
+          </div>
+        </div>
+        <div class="body">
+          <p class="v">{it.verdict}</p>
+          {it.note && <div class="n" set:html={writeupHtml(it.note)} />}
+        </div>
+      </li>
+    ))}
+  </ol>
+  {honourable && honourable.length > 0 && (
+    <div class="hm">
+      <p class="kicker kicker--plain">Honourable mentions</p>
+      <p>{honourable.join(' · ')}</p>
+    </div>
+  )}
+</section>
+
+<style>
+  .cine { margin-block: 3rem 1rem; }
+  /* On wide screens the stills break out of the text column a little, like a magazine spread. */
+  @media (min-width: 72rem) {
+    :global(.layout:not(.has-toc)) .cine { margin-inline: -6rem; }
+    :global(.layout:not(.has-toc)) .cine .body, :global(.layout:not(.has-toc)) .cine .hm { margin-inline: 6rem; }
+  }
+  ol { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(3rem, 7vw, 5rem); }
+
+  /* The still: picture, a dark fade at the bottom, then the rank and title on top. Always light text on dark. */
+  .frame {
+    position: relative; overflow: hidden; aspect-ratio: 2 / 1; background: #15130f; color: #fff;
+    isolation: isolate;
+  }
+  .champ .frame { aspect-ratio: 16 / 9; }
+  .still {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2;
+    transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .entry:hover .still { transform: scale(1.03); }
+  /* No picture: a title card in the section colour. */
+  .frame--plain {
+    background:
+      radial-gradient(120% 140% at 85% 0%, color-mix(in oklab, var(--accent) 70%, #15130f) 0%, #15130f 70%);
+  }
+  .shade {
+    position: absolute; inset: 0; z-index: -1;
+    background: linear-gradient(to top, rgb(10 9 7 / 0.92) 0%, rgb(10 9 7 / 0.6) 30%, rgb(10 9 7 / 0.1) 62%, transparent 80%);
+  }
+  .cap {
+    position: absolute; inset: auto 0 0 0; display: flex; align-items: flex-end; gap: clamp(0.75rem, 2.5vw, 1.75rem);
+    padding: clamp(1rem, 3.5vw, 2.5rem);
+  }
+  .num {
+    flex: none; font-family: var(--font-display); font-weight: 900; line-height: 0.74; letter-spacing: -0.06em;
+    font-size: clamp(4rem, 12vw, 9.5rem); font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; font-variant-numeric: lining-nums;
+    color: transparent; -webkit-text-stroke: 2px rgb(255 255 255 / 0.9);
+  }
+  .podium .num { color: #fff; -webkit-text-stroke: 0; }
+  .champ .num { font-size: clamp(5.5rem, 17vw, 13rem); }
+  .t {
+    margin: 0; color: #fff; font-weight: 750; letter-spacing: -0.02em; line-height: 1.02; text-wrap: balance;
+    font-size: clamp(1.6rem, 0.9rem + 2.8vw, 3.2rem); font-variation-settings: 'SOFT' 40, 'opsz' 144;
+    text-shadow: 0 2px 24px rgb(0 0 0 / 0.45);
+  }
+  .champ .t { font-size: clamp(2rem, 1rem + 4vw, 4.5rem); }
+  .m {
+    display: block; margin-top: 0.55rem; font-family: var(--font-ui); font-size: clamp(0.68rem, 0.6rem + 0.3vw, 0.82rem);
+    font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: rgb(255 255 255 / 0.82); text-shadow: none;
+  }
+  .score {
+    position: absolute; top: clamp(0.75rem, 2vw, 1.25rem); right: clamp(0.75rem, 2vw, 1.25rem);
+    padding: 0.35rem 0.75rem; border-radius: 999px; background: rgb(10 9 7 / 0.6); backdrop-filter: blur(6px);
+    font-family: var(--font-display); font-weight: 800; font-size: clamp(1rem, 0.9rem + 0.5vw, 1.35rem); font-variant-numeric: tabular-nums;
+  }
+  .of { font-family: var(--font-ui); font-weight: 500; font-size: 0.65em; opacity: 0.75; }
+  .tag {
+    position: absolute; top: clamp(0.75rem, 2vw, 1.25rem); left: clamp(0.75rem, 2vw, 1.25rem);
+    padding: 0.4rem 0.75rem; background: var(--accent); color: var(--accent-ink);
+    font-family: var(--font-ui); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  }
+
+  /* Under the still: the verdict, then the write-up. */
+  .body { padding-top: clamp(1rem, 2.5vw, 1.5rem); max-width: 68ch; }
+  .v { font-style: italic; font-size: clamp(1.15rem, 1rem + 0.6vw, 1.45rem); line-height: 1.4; color: var(--ink); }
+  .champ .v { font-size: clamp(1.25rem, 1rem + 1vw, 1.7rem); }
+  .n { color: var(--ink-2); margin-top: 0.9rem; font-size: 1.04rem; line-height: 1.65; }
+  .n :global(p + p) { margin-top: 0.8em; }
+  .n :global(a) { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 0.15em; }
+
+  .hm { margin-top: 3rem; padding: 1.1rem 1.3rem; border: 1px dashed var(--rule-soft); }
+  .hm p + p { margin-top: 0.4rem; color: var(--ink-2); }
+
+  @media (max-width: 600px) {
+    /* Taller stills on phones, so the title has room. */
+    .frame, .champ .frame { aspect-ratio: 4 / 3; }
+    .cap { padding: 0.9rem; }
+  }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .entry { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 35%; }
+      @keyframes rise { from { opacity: 0; transform: translateY(2rem); } }
+    }
+  }
+</style>

@@ -41,6 +41,8 @@ function rankingSchema(image: ImageFunction) {
       format: z.literal('countdown'),
       /** "countdown" reveals from last to #1; "top-down" starts at #1. */
       order: z.enum(['countdown', 'top-down']).default('countdown'),
+      /** "classic": posters beside the text. "cinematic": big wide pictures with the rank and title laid over them. */
+      style: z.enum(['classic', 'cinematic']).default('classic'),
       items: z.array(rankedItem).min(1),
       honourable: z.array(text).optional(),
     }),
