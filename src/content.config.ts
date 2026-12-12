@@ -51,7 +51,7 @@ function rankingSchema(image: ImageFunction) {
       tiers: z
         .array(
           z.object({
-            tier: text, // "S", "A", "B" ... or anything you like
+            tier: text, // "S", "A", "B" ... or a word or phrase ("Worth the money"): TierList sizes it to fit
             label: z.string().optional(), // e.g. "Perfect television"
             items: z.array(tierItem),
           }),
