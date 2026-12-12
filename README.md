@@ -71,7 +71,7 @@ Ranking entries can have a picture each (a poster, an album cover). Add `image:`
 
 The verdict is set big and in italics, so keep it short; the `note` is the entry's write-up.
 
-Portrait pictures fit best; anything else is cropped to a 2:3 poster shape.
+In a countdown, portrait pictures fit best; anything else is cropped to a 2:3 poster shape. In a tier list, each tile takes its picture's shape (between 2:3 and 16:9), so wide screenshots work too.
 
 For a bigger, film-like countdown, add `style: cinematic` under `format: countdown`. Each entry becomes a large, wide picture with the rank and title laid over it, and the verdict and write-up underneath. Use wide (16:9) pictures, at least 1600 pixels across; they're cropped to fit. An entry without a picture gets a plain title card. Leave `style` out (or write `style: classic`) for the poster look.
 

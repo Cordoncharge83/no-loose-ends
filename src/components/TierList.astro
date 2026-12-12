@@ -16,6 +16,10 @@ const nameSize = (name: string) => {
   const n = Array.from(name.trim()).length;
   return n <= 3 ? 'letter' : n <= 6 ? 'word' : 'phrase';
 };
+// Picture tiles share one height and take their picture's shape: tall stays a poster, wide becomes a wide tile.
+// Anything taller than 2:3 or wider than 16:9 is cropped to that. (The studio's preview uses the same limits.)
+const shape = (img: ImageMetadata) => Math.min(16 / 9, Math.max(2 / 3, img.width / img.height));
+const TILE_REM = 9.5; // the tile height on wide screens; 8.25rem on phones
 const hasPhrases = tiers.some((t) => nameSize(t.tier) === 'phrase');
 ---
 <section class:list={['tierlist', { 'has-phrases': hasPhrases }]} aria-label="Tier list">
@@ -27,8 +31,11 @@ const hasPhrases = tiers.some((t) => nameSize(t.tier) === 'phrase');
       </h3>
       <ul class="items" aria-labelledby={`tierlist-${i}`}>
         {t.items.map(norm).map((it, j) => (
-          <li class:list={{ 'has-pic': it.image }} style={`--tilt:${((j * 7 + i * 3) % 5) - 2}`}>
-            {it.image && <Image src={it.image} alt="" widths={[160, 320]} sizes="(max-width: 560px) 5.5rem, 7.5rem" />}
+          <li class:list={{ 'has-pic': it.image }} style={`--tilt:${((j * 7 + i * 3) % 5) - 2}${it.image ? `;--ar:${shape(it.image).toFixed(4)}` : ''}`}>
+            {it.image && (
+              <Image src={it.image} alt="" widths={[240, 480, 720, 960]}
+                sizes={`(max-width: 560px) ${(8.25 * shape(it.image)).toFixed(2)}rem, ${(TILE_REM * shape(it.image)).toFixed(2)}rem`} />
+            )}
             <span class="it">{it.title}</span>{' '}
             {it.note && <span class="note">{it.note}</span>}
           </li>
@@ -76,9 +83,14 @@ const hasPhrases = tiers.some((t) => nameSize(t.tier) === 'phrase');
   .items li:hover { transform: rotate(0) translateY(-2px); }
   .it { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; line-height: 1.15; }
   .note { font-family: var(--font-ui); font-size: 0.75rem; color: var(--ink-3); }
-  /* An item with a picture becomes a small poster tile, title underneath */
-  .items li.has-pic { width: clamp(5.5rem, 12vw, 7.5rem); padding: 0.3rem 0.3rem 0.45rem; gap: 0.2rem; }
-  .has-pic img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border: 1px solid var(--ink); background: var(--paper-2); margin-bottom: 0.15rem; }
+  /* An item with a picture becomes a tile, title underneath. Tiles share a height; the width follows the picture
+     (a poster stays tall, a screenshot goes wide), kept between 2:3 and 16:9. */
+  .items { --tile-h: clamp(8.25rem, 16vw, 9.5rem); }
+  .items li.has-pic { box-sizing: content-box; width: calc(var(--tile-h) * var(--ar, 2 / 3)); max-width: calc(100% - 0.6rem - 3px); padding: 0.3rem 0.3rem 0.45rem; gap: 0.2rem; }
+  .has-pic img {
+    display: block; width: 100%; height: auto; aspect-ratio: var(--ar, 2 / 3); object-fit: cover;
+    border: 1px solid var(--ink); background: var(--paper-2); margin-bottom: 0.15rem;
+  }
   .has-pic .it { font-size: 0.88rem; overflow-wrap: anywhere; }
   .has-pic .note { font-size: 0.68rem; }
   .items li.empty { border-style: dashed; box-shadow: none; color: var(--ink-3); font-style: italic; transform: none; }
@@ -95,6 +107,6 @@ const hasPhrases = tiers.some((t) => nameSize(t.tier) === 'phrase');
     .letter--phrase { font-size: 1.3rem; }
     .label { font-size: 0.72rem; }
     .items { padding: 0.75rem; gap: 0.5rem; }
-    .items li.has-pic { width: 5.5rem; }
+    .items { --tile-h: 8.25rem; }
   }
 </style>
