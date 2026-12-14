@@ -21,13 +21,16 @@ const nameSize = (name: string) => {
 const shape = (img: ImageMetadata) => Math.min(16 / 9, Math.max(2 / 3, img.width / img.height));
 const TILE_REM = 9.5; // the tile height on wide screens; 8.25rem on phones
 const hasPhrases = tiers.some((t) => nameSize(t.tier) === 'phrase');
+const hasPics = tiers.some((t) => t.items.some((it) => typeof it !== 'string' && it.image));
 ---
-<section class:list={['tierlist', { 'has-phrases': hasPhrases }]} aria-label="Tier list">
+<section class:list={['tierlist', { 'has-phrases': hasPhrases, 'has-pics': hasPics }]} aria-label="Tier list">
   {tiers.map((t, i) => (
     <div class="row" style={`--mix:${strength(i)}%`}>
       <h3 class="tier" id={`tierlist-${i}`}>
-        <span class:list={['letter', `letter--${nameSize(t.tier)}`]}>{t.tier}</span>{' '}
-        {t.label && <span class="label">{t.label}</span>}
+        <span class="name">
+          <span class:list={['letter', `letter--${nameSize(t.tier)}`]}>{t.tier}</span>{' '}
+          {t.label && <span class="label">{t.label}</span>}
+        </span>
       </h3>
       <ul class="items" aria-labelledby={`tierlist-${i}`}>
         {t.items.map(norm).map((it, j) => (
@@ -54,15 +57,21 @@ const hasPhrases = tiers.some((t) => nameSize(t.tier) === 'phrase');
 
 <style>
   .tierlist { margin-block: 3rem 1rem; border: 2px solid var(--rule); }
+  /* With pictures, the board spreads past the text column on wide screens, so more tiles fit on a row. */
+  @media (min-width: 72rem) { :global(.layout:not(.has-toc)) .tierlist.has-pics { margin-inline: -6rem; } }
+  @media (min-width: 76rem) { :global(.layout:not(.has-toc)) .tierlist.has-pics { margin-inline: -8rem; } }
   .row { display: grid; grid-template-columns: clamp(5rem, 14vw, 9rem) minmax(0, 1fr); border-bottom: 2px solid var(--rule); }
   .row:last-of-type { border-bottom: 0; }
   .tier {
     --bg: color-mix(in oklab, var(--accent) var(--mix), var(--paper-2));
     background: var(--bg);
     color: var(--ink);
-    display: grid; place-content: center; text-align: center; padding: 1rem 0.5rem; border-right: 2px solid var(--rule); gap: 0.25rem;
+    display: grid; align-content: center; text-align: center; padding: 1rem 0.5rem; border-right: 2px solid var(--rule);
     font-size: 1rem; font-weight: inherit; margin: 0;
   }
+  /* The name stays in view while its tier is on screen: centred when the tier fits, otherwise it rides along
+     the visible part (sticking to the top or bottom edge). */
+  .name { position: sticky; top: 1rem; bottom: 1rem; display: grid; justify-items: center; gap: 0.25rem; min-width: 0; }
   .row:first-child .tier { color: var(--accent-ink); }
   .letter { font-family: var(--font-display); font-weight: 900; font-size: clamp(2.8rem, 7vw, 4.5rem); line-height: 0.85; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
   .letter--word { font-size: clamp(1.6rem, 3.6vw, 2.4rem); line-height: 0.95; }
@@ -71,7 +80,7 @@ const hasPhrases = tiers.some((t) => nameSize(t.tier) === 'phrase');
     text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; max-width: 100%;
   }
   /* With a phrase among the names, the name column gets wider (on every row, so the board stays lined up). */
-  .has-phrases .row { grid-template-columns: clamp(7.5rem, 22vw, 13rem) minmax(0, 1fr); }
+  .has-phrases .row { grid-template-columns: clamp(7.5rem, 18vw, 10.5rem) minmax(0, 1fr); }
   .has-phrases .tier { padding-inline: 0.75rem; }
   .label { font-family: var(--font-ui); font-size: 0.7rem; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.2; }
   .items { list-style: none; margin: 0; padding: 1rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-content: center; align-items: center; }
@@ -99,9 +108,10 @@ const hasPhrases = tiers.some((t) => nameSize(t.tier) === 'phrase');
   @media (max-width: 560px) {
     /* Each tier becomes a coloured band (letter + label) above its items. */
     .row { grid-template-columns: minmax(0, 1fr); }
-    .tier { display: flex; align-items: baseline; justify-content: flex-start; gap: 0.75rem; text-align: left; padding: 0.6rem 0.9rem; border-right: 0; border-bottom: 2px solid var(--rule); }
+    /* The band sticks to the top of the screen while you scroll through its tier. */
+    .tier { position: sticky; top: 0; z-index: 1; text-align: left; padding: 0.6rem 0.9rem; border-right: 0; border-bottom: 2px solid var(--rule); }
+    .name { position: static; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-start; column-gap: 0.75rem; row-gap: 0.25rem; }
     .has-phrases .row { grid-template-columns: minmax(0, 1fr); }
-    .tier { flex-wrap: wrap; row-gap: 0.25rem; }
     .letter--letter { font-size: 2.4rem; }
     .letter--word { font-size: 1.9rem; }
     .letter--phrase { font-size: 1.3rem; }
