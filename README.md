@@ -57,7 +57,7 @@ Put images in an `images/` folder beside the post and use `./` paths. Astro resi
 
 Sizes go in quotes after the path: `"small"`, `"medium"`, `"wide"`, and `"left"` or `"right"` to let the text wrap round the picture (`"small right"`, `"medium left"`). Pictures on lines straight after each other, with no empty line between, sit side by side in a row at one shared height. An italic line after the last one captions the row. The rules live in `src/lib/figures.mjs`; the post "How to write a post" has examples.
 
-For a cover, add `cover: ./images/cover.jpg` and `coverAlt: …` to the frontmatter (the build refuses a cover without alt text). It shows under the headline, on cards, and as the link-preview image.
+For a cover, add `cover: ./images/cover.jpg` and `coverAlt: …` to the frontmatter (the build refuses a cover without alt text). It shows under the headline, on cards, and as the link-preview image. A post without a cover gets a share picture drawn for it at build time: its title on a card in its section's colour (`src/lib/share-card.mjs`).
 
 Ranking entries can have a picture each (a poster, an album cover). Add `image:` to a countdown item, or to a tier-list item written as an object:
 
@@ -124,6 +124,14 @@ tells Cloudflare to serve the built `dist/` folder, with the blog's own 404 page
 
 Every push to `main` then rebuilds and publishes the site. Once you know the site's address, put it in `SITE_URL` at
 the top of `astro.config.mjs` (it's used for the RSS feeds, the sitemap and link previews).
+
+What the build makes for search engines and link previews:
+
+- **Share pictures** (`/og/…png`, 1200×630): one per post without a cover, one per section page, and one for the
+  rest of the site. They're drawn in the blog's own fonts by `src/lib/share-card.mjs`; countdowns never show their
+  entries on them.
+- **`/robots.txt`**: lets search engines in and points them to the sitemap.
+- **`/apple-touch-icon.png`**: the icon for an iPhone home screen, matching `public/favicon.svg`.
 
 Elsewhere (Netlify, Vercel, GitHub Pages), use build command `npm run build` and output directory `dist`.
 

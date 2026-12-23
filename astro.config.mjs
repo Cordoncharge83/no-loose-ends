@@ -7,7 +7,7 @@ import { spoilersPlugin } from './src/lib/spoilers.mjs';
 import { figuresPlugin } from './src/lib/figures.mjs';
 
 // Change this to your real domain once you deploy (used for RSS, sitemap, canonical URLs).
-const SITE_URL = 'https://example.com';
+const SITE_URL = 'https://no-loose-ends.moudka.com';
 
 export default defineConfig({
   site: SITE_URL,

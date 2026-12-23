@@ -30,10 +30,13 @@ const look = SECTIONS[section].look as SectionLook;
 const showToc = look === 'grid' && toc.length >= 3;
 const related = await relatedPosts(post, 3);
 const { title, description, tags, ranking, date, cover, coverAlt } = post.data;
-// The cover doubles as the preview image when the post is shared (Open Graph).
-const ogImage = cover ? (await getImage({ src: cover, width: 1200, format: 'jpg' })).src : undefined;
+// The picture shown when the post is shared: its cover, or else a card with its title (src/pages/og/).
+const coverImage = cover ? await getImage({ src: cover, width: 1200, format: 'jpg' }) : undefined;
+const share = coverImage
+  ? { src: coverImage.src, alt: coverAlt ?? '', width: Number(coverImage.attributes.width), height: Number(coverImage.attributes.height) }
+  : { src: `/og/posts/${section}/${slugOf(post)}.png`, alt: `“${title}”, on a ${SECTIONS[section].title} card from No Loose Ends.`, width: 1200, height: 630 };
 ---
-<BaseLayout title={title} description={description} section={section} ogType="article" publishedTime={date} image={ogImage}>
+<BaseLayout title={title} description={description} section={section} ogType="article" publishedTime={date} image={share}>
   <article class:list={['post', `post--${look}`, { 'has-ranking': !!ranking }]} data-pagefind-meta={`section:${SECTIONS[section].title}`}>
     <header class="head">
       <div class="wrap head-inner">
