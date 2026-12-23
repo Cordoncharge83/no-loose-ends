@@ -204,8 +204,43 @@ hr { border: 0; border-top: 1px solid var(--rule-soft); margin: 2.5rem 0; }
 }
 /* An image on its own line, with an *italic line* straight after it, becomes a captioned figure. */
 .prose p > img + em { display: block; margin-top: 0.6rem; font-family: var(--font-ui); font-style: normal; font-size: 0.82rem; color: var(--ink-3); }
-.prose figure { margin-inline: 0; }
+.prose figure { margin-inline: 0; margin-bottom: 0; }
 .prose figcaption { font-family: var(--font-ui); font-size: 0.82rem; color: var(--ink-3); margin-top: 0.6rem; }
+
+/* Pictures in the text (src/lib/figures.mjs): sizes, text wrapping round them, and rows side by side. */
+.prose { display: flow-root; } /* a picture with text beside it never hangs out of the bottom of the post */
+.prose > .fig, .prose > .fig-row { margin-block: 1.8em; }
+.prose > :is(h2, h3, hr, .fig-row, .fig:not(.fig--left, .fig--right)) { clear: both; }
+.prose .fig--small, .prose .fig--medium { margin-inline: auto; }
+.prose .fig--small { width: max(45%, min(100%, 16rem)); }
+.prose .fig--medium { width: max(70%, min(100%, 16rem)); }
+.prose .fig--left, .prose .fig--right { margin-block: 0.35em 1em; }
+.prose .fig--left { float: left; margin-inline: 0 1.5rem; }
+.prose .fig--right { float: right; margin-inline: 1.5rem 0; }
+.prose .fig--left.fig--small, .prose .fig--right.fig--small { width: 42%; }
+.prose .fig--left.fig--medium, .prose .fig--right.fig--medium { width: 55%; }
+/* Wide: spreads past the text, centred on it (not beside an "On this page" list, which it would run into). */
+.layout:not(.has-toc) .prose > :is(.fig--wide, .fig-row--wide) {
+  --wide: min(100vw - 2 * var(--gutter) - 1rem, 64rem);
+  width: var(--wide); margin-inline: calc((100% - var(--wide)) / 2);
+}
+/* A row: one height for every picture, filling the width. --ar (width ÷ height) is read from each file. */
+.fig-row__items { display: flex; gap: 0.75rem; align-items: flex-start; }
+.fig-row__items > .fig { flex: var(--ar, 1) 1 0; min-width: 0; margin: 0; }
+.fig-row__items img { max-height: none; aspect-ratio: var(--ar); object-fit: cover; }
+@media (max-width: 560px) {
+  /* Too narrow for text beside a picture: it sits on its own instead. */
+  .prose .fig--left, .prose .fig--right { float: none; margin-inline: auto; }
+  .prose .fig--left.fig--small, .prose .fig--right.fig--small { width: max(45%, min(100%, 16rem)); }
+  .prose .fig--left.fig--medium, .prose .fig--right.fig--medium { width: max(70%, min(100%, 16rem)); }
+  /* Two pictures stay side by side; three or more become a strip you swipe, rather than shrink to thumbnails. */
+  .fig-row__items { gap: 0.5rem; }
+  .fig-row__items:has(> .fig:nth-child(3)) {
+    overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+    margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter);
+  }
+  .fig-row__items:has(> .fig:nth-child(3)) > .fig { flex: none; width: calc(12rem * var(--ar, 1)); scroll-snap-align: start; }
+}
 .prose table {
   width: 100%;
   border-collapse: collapse;

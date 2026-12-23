@@ -122,6 +122,34 @@ For a cover, add `cover: ./images/cover.jpg` and a `coverAlt` to the frontmatter
 
 The text in the square brackets is the alt text, read out by screen readers and shown if the image fails to load. Describe what's in the picture, not "image of".
 
+### Sizes, text beside a picture, and pictures side by side
+
+A picture fills the width of the text unless you say otherwise. To change that, put one or two words in quotes after the path:
+
+```md
+![Alt text.](./images/map.jpg "small")
+![Alt text.](./images/map.jpg "medium")
+![Alt text.](./images/map.jpg "wide")
+![Alt text.](./images/agent.jpg "small right")
+![Alt text.](./images/agent.jpg "medium left")
+```
+
+- `small` is about half the text width and `medium` about two thirds. Both sit in the middle.
+- `wide` spreads past the edges of the text, for a big screenshot that deserves the room.
+- `left` or `right` puts the picture on that side and lets the next paragraphs wrap round it. On its own it means `small left` or `small right`. On phones there's no room for text beside a picture, so it sits on its own line instead.
+
+To put pictures **side by side**, write them on lines straight after each other, with no empty line between them:
+
+```md
+![The old Bind.](./images/bind-old.jpg)
+![The new Bind.](./images/bind-new.jpg)
+*Before and after the rework.*
+```
+
+They share one height and fill the width together, so a wide screenshot next to a tall poster both show whole. One italic line after the last picture captions the whole row; to caption each picture, put an italic line straight after each one instead. Add `"wide"` to any picture in the row to make the whole row wide. On a phone two pictures stay side by side, and three or more become a strip you swipe.
+
+Leave an empty line between pictures to keep them on top of each other.
+
 ## Spoilers
 
 Wrap text in double bars and it stays hidden until the reader clicks it: `||the butler did it||` gives you ||the butler did it||. It works in the text and in countdown write-ups, can hold **bold** and links, and stays out of the site search. The bars have to hug the text, so `a || b` is left alone. Not in headings or tables.

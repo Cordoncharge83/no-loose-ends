@@ -55,6 +55,8 @@ Put images in an `images/` folder beside the post and use `./` paths. Astro resi
 *Optional caption: an italic line straight after the image.*
 ```
 
+Sizes go in quotes after the path: `"small"`, `"medium"`, `"wide"`, and `"left"` or `"right"` to let the text wrap round the picture (`"small right"`, `"medium left"`). Pictures on lines straight after each other, with no empty line between, sit side by side in a row at one shared height. An italic line after the last one captions the row. The rules live in `src/lib/figures.mjs`; the post "How to write a post" has examples.
+
 For a cover, add `cover: ./images/cover.jpg` and `coverAlt: …` to the frontmatter (the build refuses a cover without alt text). It shows under the headline, on cards, and as the link-preview image.
 
 Ranking entries can have a picture each (a poster, an album cover). Add `image:` to a countdown item, or to a tier-list item written as an object:
