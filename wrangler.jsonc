@@ -1,0 +1,12 @@
+// Cloudflare settings. The blog is a plain static site: `npm run build` writes it to dist/,
+// and Cloudflare serves those files as they are. No server code runs.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "no-loose-ends",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // An address that doesn't exist shows the blog's own "page not found" page.
+    "not_found_handling": "404-page"
+  }
+}

@@ -115,12 +115,17 @@ The sample posts are there to show off the layouts. Rewrite them, or delete them
 
 ## Deploying
 
-It's a static site, so any static host works for free. Point it at this repo with:
+It's a static site, so any static host works for free. It's set up for **Cloudflare Workers**: `wrangler.jsonc`
+tells Cloudflare to serve the built `dist/` folder, with the blog's own 404 page for addresses that don't exist, and
+`.node-version` asks for Node 22. In the Cloudflare dashboard, import this repo from GitHub with:
 
-- **Build command:** `npm run build`
-- **Output directory:** `dist`
+- **Build command:** `npm run build` (it includes the Pagefind search step)
+- **Deploy command:** `npx wrangler deploy`
 
-Cloudflare Pages, Netlify and Vercel all detect Astro automatically; just make sure the build command includes the Pagefind step (`npm run build` does).
+Every push to `main` then rebuilds and publishes the site. Once you know the site's address, put it in `SITE_URL` at
+the top of `astro.config.mjs` (it's used for the RSS feeds, the sitemap and link previews).
+
+Elsewhere (Netlify, Vercel, GitHub Pages), use build command `npm run build` and output directory `dist`.
 
 ## Structure
 
