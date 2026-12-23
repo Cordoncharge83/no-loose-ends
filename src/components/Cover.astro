@@ -2,18 +2,21 @@
 /**
  * The "cover" for a post when it leads the front page or a section.
  * 1. A post with a `cover` image shows that image.
- * 2. A ranking shows its podium (countdown) or its top tier.
+ * 2. A ranking shows its podium (countdown) or its top tier. A countdown read worst-to-best keeps its podium
+ *    blacked out, so the cover doesn't spoil the ending (see src/lib/teaser.ts).
  * 3. Otherwise each section's look draws a cover from the post's own words.
  */
 import { Image } from 'astro:assets';
 import { SECTIONS, type SectionLook } from '../site.config';
 import { sectionOf, slugOf, readingTime, wordCount, type Post } from '../lib/posts';
+import { keepsSuspense, barWidth } from '../lib/teaser';
 interface Props { post: Post }
 const { post } = Astro.props;
 const section = sectionOf(post);
 const look = SECTIONS[section].look as SectionLook;
 const { cover, ranking: r, pullquote, description, title, tags } = post.data;
 const top = r?.format === 'countdown' ? r.items.slice(0, 3) : [];
+const secret = r?.format === 'countdown' && keepsSuspense(r);
 const topTier = r?.format === 'tiers' ? r.tiers[0] : undefined;
 const tierTitle = (i: string | { title: string }) => (typeof i === 'string' ? i : i.title);
 const kind = (cover ? 'image' : r ? 'ranking' : look) as SectionLook | 'image' | 'ranking';
@@ -27,11 +30,12 @@ const kind = (cover ? 'image' : r ? 'ranking' : look) as SectionLook | 'image' |
     <div class="charts">
       <div class="no1">
         <span class="num">1</span>
-        <span class="t">{top[0].title}</span>
+        <span class="t">{secret ? <span class="bar" style={`--w:${barWidth(1)}`}></span> : top[0].title}</span>
       </div>
       <ol class="rest" start="2">
-        {top.slice(1).map((it, i) => (<li><span class="n">{i + 2}</span>{it.title}</li>))}
+        {top.slice(1).map((it, i) => (<li><span class="n">{i + 2}</span>{secret ? <span class="bar" style={`--w:${barWidth(i + 2)}`}></span> : it.title}</li>))}
       </ol>
+      {secret && <span class="reveal">Revealed in the post</span>}
     </div>
   )}
   {!cover && topTier && (
@@ -85,6 +89,11 @@ const kind = (cover ? 'image' : r ? 'ranking' : look) as SectionLook | 'image' |
   .no1 .t { font-family: var(--font-display); font-size: clamp(1.4rem, 3vw, 2.1rem); font-weight: 700; line-height: 1; padding-bottom: 0.3rem; font-style: italic; }
   .rest { list-style: none; margin: 0; padding: 0.8rem 0 0; border-top: 2px solid currentColor; display: grid; gap: 0.25rem; font-family: var(--font-ui); font-weight: 600; font-size: 0.95rem; }
   .rest .n { display: inline-block; width: 1.6em; font-family: var(--font-display); font-weight: 900; }
+  /* A countdown's podium, blacked out until you read the post. */
+  .no1 .t { flex: 1; min-width: 0; }
+  .bar { display: inline-block; vertical-align: -0.05em; width: var(--w); max-width: 100%; height: 0.8em; background: currentColor; border-radius: 2px; }
+  .rest .bar { width: calc(var(--w) - 1.6em); max-width: 14rem; }
+  .reveal { font-family: var(--font-ui); font-weight: 650; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; }
   .tiers { display: flex; align-items: flex-end; gap: 1.25rem; }
   .tier-letter { font-family: var(--font-display); font-weight: 900; font-size: clamp(8rem, 18vw, 13rem); line-height: 0.72; letter-spacing: -0.05em; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
   .tiers ul { list-style: none; margin: 0; padding: 0; font-family: var(--font-ui); font-weight: 650; display: grid; gap: 0.35rem; }

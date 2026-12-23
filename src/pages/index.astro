@@ -6,6 +6,7 @@ import PostCard from '../components/PostCard.astro';
 import { SITE, SECTIONS, SECTION_SLUGS } from '../site.config';
 import { getPosts, sectionOf, postUrl } from '../lib/posts';
 import { formatDate } from '../lib/format';
+import { countdownTeaser, keepsSuspense, barWidth } from '../lib/teaser';
 
 const posts = await getPosts();
 
@@ -30,7 +31,10 @@ const desks = SECTION_SLUGS.map((slug) => {
 // 4. "Also in this issue": the newest posts that haven't appeared anywhere yet.
 const shown = new Set([chart, ...desks.flatMap((d) => d.posts)]);
 const alsoInside = rest.filter((p) => !shown.has(p)).slice(0, 4);
-const chartItems = chart?.data.ranking?.format === 'countdown' ? chart.data.ranking.items.slice(0, 5) : [];
+// A countdown read worst-to-best keeps its podium hidden here, so the front page doesn't spoil the ending.
+const chartRanking = chart?.data.ranking?.format === 'countdown' ? chart.data.ranking : undefined;
+const chartRows = chartRanking ? countdownTeaser(chartRanking) : [];
+const suspense = chartRanking ? keepsSuspense(chartRanking) : false;
 
 // The "edition" date is the newest post's date, so a static build never shows a stale "today".
 const edition = posts[0]?.data.date ?? new Date();
@@ -78,22 +82,32 @@ const roman = (n: number) => ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 
         )}
       </section>
 
-      {chart && chartItems.length > 0 && (
+      {chart && chartRows.length > 0 && (
         <section class="charts" data-section={sectionOf(chart)} aria-labelledby="charts-h">
           <div class="wrap charts-inner">
             <div class="charts-head">
               <p class="kicker kicker--plain charts-kicker">The Charts</p>
               <h2 id="charts-h" class="charts-title"><a href={postUrl(chart)}>{chart.data.title}</a></h2>
-              <a class="charts-more" href={postUrl(chart)}>See the full ranking →</a>
+              <a class="charts-more" href={postUrl(chart)}>{suspense ? 'Read the countdown →' : 'See the full ranking →'}</a>
             </div>
             <ol class="charts-list">
-              {chartItems.map((it, i) => (
-                <li>
-                  <span class="cn">{i + 1}</span>
-                  <span class="ct">{it.title}</span>
-                  <span class="cv">{it.verdict}</span>
-                </li>
-              ))}
+              {chartRows.map((row) =>
+                row.kind === 'gap' ? (
+                  <li class="gap" aria-hidden="true"><span>⋯</span></li>
+                ) : row.kind === 'hidden' ? (
+                  <li class:list={['secret', { champ: row.rank === 1 }]}>
+                    <span class="cn">{row.rank}</span>
+                    <span class="ct"><span class="bar" style={`--w:${barWidth(row.rank)}`} aria-hidden="true"></span><span class="sr-only">Number {row.rank} is revealed in the post.</span></span>
+                    <span class="cv" aria-hidden="true">Revealed in the post</span>
+                  </li>
+                ) : (
+                  <li class:list={{ champ: row.rank === 1 }}>
+                    <span class="cn">{row.rank}</span>
+                    <span class="ct">{row.item.title}</span>
+                    <span class="cv">{row.item.verdict}</span>
+                  </li>
+                ),
+              )}
             </ol>
           </div>
         </section>
@@ -196,8 +210,12 @@ const roman = (n: number) => ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 
   .cn { grid-row: span 2; font-family: var(--font-display); font-weight: 900; font-size: 2.6rem; line-height: 0.85; letter-spacing: -0.04em; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
   .ct { font-family: var(--font-display); font-weight: 700; font-size: 1.3rem; line-height: 1.1; }
   .cv { font-style: italic; font-size: 0.95rem; color: var(--accent-ink); }
-  .charts-list li:first-child .cn { font-size: 3.4rem; }
-  .charts-list li:first-child .ct { font-size: 1.6rem; }
+  .charts-list .champ .cn { font-size: 3.4rem; }
+  .charts-list .champ .ct { font-size: 1.6rem; }
+  /* The podium of a countdown, blacked out until you read the post. */
+  .bar { display: inline-block; vertical-align: -0.05em; width: var(--w); height: 0.8em; background: currentColor; border-radius: 2px; }
+  .secret .cv { font-family: var(--font-ui); font-style: normal; font-weight: 650; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 0.25rem; }
+  .charts-list li.gap { display: block; padding-block: 0.15rem 0.35rem; font-family: var(--font-display); font-weight: 900; font-size: 1.5rem; line-height: 1; padding-left: 0.6rem; }
   @media (max-width: 820px) { .charts-inner { grid-template-columns: minmax(0, 1fr); } }
 
   /* ---------- Desks: one column per section ---------- */

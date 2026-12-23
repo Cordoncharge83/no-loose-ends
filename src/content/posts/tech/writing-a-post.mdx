@@ -2,8 +2,8 @@
 title: "Cheat sheet: writing a post for this site"
 description: Every frontmatter field, both ranking formats, and the one command that scaffolds a new post. Mostly a note to my future self.
 date: 2026-11-15
-tags: [this-site, how-to, markdown]
 draft: true
+tags: [this-site, how-to, markdown]
 ---
 
 A post is a Markdown (`.md`) or MDX (`.mdx`) file in `src/content/posts/<section>/`. The filename becomes the URL. That's the whole system.
@@ -37,6 +37,8 @@ The script fills in today's date and marks the post as a draft. Drafts appear in
 ## Countdowns
 
 List the items **best first**. The page reverses them and counts down to number one; set `order: top-down` to keep them as written.
+
+A countdown keeps its suspense outside the post too: on the front page's Charts strip, and on its cover when it has no cover picture, #1 to #3 are blacked out ("Revealed in the post"), and the strip shows how the countdown starts instead. A top-down ranking shows its top 5 there.
 
 ```yaml
 ranking:
