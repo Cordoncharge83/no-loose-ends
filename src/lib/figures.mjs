@@ -18,6 +18,9 @@
  * The words in quotes are what Markdown calls the image's title. Only these layout words are read; any other title
  * is left as it is.
  *
+ * Every picture is offered in several sizes (`image.breakpoints` in astro.config.mjs), and `sizesOf` tells the browser
+ * how wide it will be, so that a phone doesn't fetch the file for a big screen.
+ *
  * This is a plugin for Sätteri, Astro's Markdown processor (see astro.config.mjs). It works on the HTML tree and
  * runs before Astro turns the <img> tags into optimised images, so it only rearranges them. To size a row it reads
  * each picture's dimensions from the file next to the post. The studio's preview builds the same markup (its
@@ -70,6 +73,26 @@ export function planFigures(pictures) {
   return { row, wide: row && layouts.some((l) => l?.size === 'wide'), rowCaption, items };
 }
 
+/**
+ * How wide a picture gets on the page, for its `sizes` attribute. The widths are the ones in global.css ("Pictures in
+ * the text"): the text is up to 44.5rem wide, a wide picture 64rem, and below 560px nothing has text beside it.
+ * @param {{size: string|null, align: string|null}} item
+ * @param {{wide?: boolean, ratios?: (number|null)[], at?: number}} [row] the row it's in, and its place there
+ */
+export function sizesOf({ size, align }, row) {
+  if (row?.ratios?.length) {
+    const ratio = row.ratios[row.at] ?? 1;
+    const share = ratio / row.ratios.reduce((sum, r) => sum + (r ?? 1), 0);
+    const vw = `${Math.ceil(share * 100)}vw`;
+    const phone = row.ratios.length > 2 ? `(max-width: 560px) ${(12 * ratio).toFixed(1)}rem, ` : '';
+    return `${phone}(max-width: ${row.wide ? 66 : 48}rem) ${vw}, ${(share * (row.wide ? 64 : 44.5)).toFixed(1)}rem`;
+  }
+  if (size === 'wide') return '(max-width: 66rem) 100vw, 64rem';
+  if (size === 'small') return align ? '19rem' : '20rem';
+  if (size === 'medium') return align ? '(max-width: 560px) 70vw, 24.5rem' : '(max-width: 48rem) 70vw, 31.5rem';
+  return '(max-width: 48rem) 100vw, 44.5rem';
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 
 const el = (tagName, properties, children) => ({ type: 'element', tagName, properties, children });
@@ -102,9 +125,9 @@ async function ratioOf(src, fileURL) {
   }
 }
 
-function figure(img, caption, classes, ratio, keepTitle) {
+function figure(img, caption, classes, ratio, keepTitle, sizes) {
   const { title, ...rest } = img.properties ?? {};
-  const image = { ...img, properties: keepTitle ? { ...rest, title } : rest };
+  const image = { ...img, properties: { ...rest, ...(keepTitle && { title }), layout: 'constrained', sizes } };
   const props = { className: classes };
   if (ratio) props.style = `--ar:${ratio.toFixed(4)}`;
   const children = [image];
@@ -128,7 +151,7 @@ export const figuresPlugin = {
         while (rest.length && isBlank(rest[0])) rest.shift();
         if (rest[0]?.type === 'text') rest[0] = { ...rest[0], value: rest[0].value.replace(/^\s+/, '') };
         const classes = ['fig', `fig--${layout.size}`, `fig--${layout.align}`];
-        ctx.replaceNode(node, [figure(img, null, classes, null, false), { ...node, children: rest }]);
+        ctx.replaceNode(node, [figure(img, null, classes, null, false, sizesOf(layout)), { ...node, children: rest }]);
         return;
       }
       const plan = planFigures(pictures.map((p) => ({ title: p.img.properties?.title, caption: Boolean(p.caption) })));
@@ -136,7 +159,7 @@ export const figuresPlugin = {
       const figures = pictures.map((p, i) => {
         const it = plan.items[i];
         const classes = ['fig', it.size && `fig--${it.size}`, it.align && `fig--${it.align}`].filter(Boolean);
-        return figure(p.img, it.caption ? p.caption : null, classes, ratios[i], it.keepTitle);
+        return figure(p.img, it.caption ? p.caption : null, classes, ratios[i], it.keepTitle, sizesOf(it, { wide: plan.wide, ratios, at: i }));
       });
       if (!plan.row) {
         ctx.replaceNode(node, figures[0]);

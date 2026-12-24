@@ -1,8 +1,11 @@
 ---
+import ArchiveSwitch from '../components/ArchiveSwitch.astro';
+import Magazine from '../components/Magazine.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE, SECTIONS } from '../site.config';
 import { getPosts, postUrl, sectionOf } from '../lib/posts';
 import { isoDate } from '../lib/format';
+import { issueData, magazineData } from '../lib/magazine';
 
 const posts = await getPosts();
 const byYear = new Map<number, typeof posts>();
@@ -10,13 +13,35 @@ for (const p of posts) {
   const y = p.data.date.getUTCFullYear();
   byYear.set(y, [...(byYear.get(y) ?? []), p]);
 }
+const { issues, site } = await magazineData();
+const newest = issues[0] && (await issueData(issues[0], issues));
 ---
 <BaseLayout title="Archive" description="Everything, newest first.">
-  <div class="wrap">
+  {newest && (
+    <script is:inline slot="head">
+      // Magazine or list? Decided before anything is drawn, so that nothing flickers. Without JavaScript there is the list.
+      (() => {
+        const root = document.documentElement;
+        let list = false;
+        try { list = localStorage.getItem('archive') === 'list'; } catch {}
+        root.classList.add('can-flip');
+        // An address like #no-2 or #tech/my-post means a page of the magazine.
+        if (!list || /^#(no-\d+$|[^/]+\/.)/.test(location.hash)) root.classList.add('is-magazine');
+      })();
+    </script>
+  )}
+
+  {newest && <Magazine site={site} newest={newest} />}
+
+  <div class="wrap archive-list">
     <header class="head">
-      <h1>The Archive</h1>
-      <p>Everything, newest first. {posts.length} {posts.length === 1 ? 'piece' : 'pieces'}.</p>
+      <div>
+        <h1>The Archive</h1>
+        <p>Everything, newest first. {posts.length} {posts.length === 1 ? 'piece' : 'pieces'}.</p>
+      </div>
+      {newest && <div class="flip"><ArchiveSwitch now="list" /></div>}
     </header>
+    <p class="mag-oops" hidden>The magazine couldn’t be opened just now, so here is the list. Reload the page to try again.</p>
     {[...byYear].map(([year, list]) => (
       <section class="year" aria-labelledby={`y-${year}`}>
         <h2 id={`y-${year}`} class="y">{year}</h2>
@@ -28,6 +53,7 @@ for (const p of posts) {
                 <time datetime={isoDate(p.data.date)}>{p.data.date.toLocaleDateString(SITE.locale, { day: '2-digit', month: 'short', timeZone: 'UTC' })}</time>
                 <a href={postUrl(p)} class="t">{p.data.title}</a>
                 <span class="s"><span class="dot" aria-hidden="true"></span>{SECTIONS[s].title}</span>
+                <a href={`#${p.id}`} class="no flip" aria-label={`${p.data.title}, in magazine No. ${site.where[p.id]}`}>No. {site.where[p.id]}</a>
               </li>
             );
           })}
@@ -38,21 +64,28 @@ for (const p of posts) {
 </BaseLayout>
 
 <style>
-  .head { padding-block: clamp(2.5rem, 6vw, 4.5rem) 2rem; }
+  .head { padding-block: clamp(2.5rem, 6vw, 4.5rem) 2rem; display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-end; justify-content: space-between; }
   h1 { font-size: clamp(3rem, 1rem + 8vw, 7rem); font-weight: 900; letter-spacing: -0.045em; line-height: 0.85; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
   .head p { margin-top: 1rem; font-style: italic; color: var(--ink-2); }
+  .mag-oops { padding: 0.8rem 1rem; background: var(--paper-2); font-family: var(--font-ui); font-size: 0.95rem; }
   .year { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 1rem; border-top: 4px solid var(--rule); padding-top: 1rem; margin-top: 2rem; }
   .y { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: lining-nums; }
   ol { list-style: none; margin: 0; padding: 0; }
   li { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; gap: 1rem; align-items: baseline; padding-block: 0.7rem; border-bottom: 1px solid var(--rule-soft); }
+  :global(.can-flip) li { grid-template-columns: 4.5rem minmax(0, 1fr) auto 3.2rem; }
   time { font-family: var(--font-ui); font-size: 0.82rem; color: var(--ink-3); font-variant-numeric: tabular-nums; text-transform: uppercase; letter-spacing: 0.04em; }
   .t { font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; text-decoration: none; line-height: 1.2; }
   .t:hover { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
   .s { font-family: var(--font-ui); font-size: 0.78rem; font-weight: 600; color: var(--accent); display: inline-flex; align-items: center; gap: 0.4em; }
   .dot { width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--accent); }
+  /* Which magazine it is in. Only of use where the magazine works. */
+  .no { justify-self: end; font-family: var(--font-ui); font-size: 0.86rem; color: var(--ink-2); white-space: nowrap; padding-block: 0.6rem; margin-block: -0.6rem; }
+  :global(html:not(.can-flip)) .flip { display: none; }
   @media (max-width: 700px) {
     .year { grid-template-columns: 1fr; }
     li { grid-template-columns: 3.8rem minmax(0, 1fr); }
+    :global(.can-flip) li { grid-template-columns: 3.8rem minmax(0, 1fr) 3.2rem; }
     .s { grid-column: 2; }
+    .no { grid-column: 3; }
   }
 </style>

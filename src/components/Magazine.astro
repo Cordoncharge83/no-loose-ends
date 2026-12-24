@@ -1,0 +1,109 @@
+---
+/**
+ * The magazine on /archive/: the table, the bars above and below it, and the dialogs. What happens in it is in
+ * src/magazine/reader.js, which is only fetched when somebody opens the magazine.
+ *
+ * It is shown while <html> has the class is-magazine (see src/pages/archive.astro). Without JavaScript there is only the list.
+ */
+import { SECTION_SLUGS, SITE, SECTIONS } from '../site.config';
+import type { IssueData, SiteData } from '../lib/magazine';
+import ArchiveSwitch from './ArchiveSwitch.astro';
+import '../magazine/openers.css';
+import '../magazine/magazine.css';
+
+interface Props {
+  site: SiteData;
+  /** The issue that opens first, so that it needn't be fetched. */
+  newest: IssueData;
+}
+const { site, newest } = Astro.props;
+const first = site.issues[0]!;
+const data = JSON.stringify({ ...site, newest }).replaceAll('<', '\\u003c');
+const Issue = site.issues.length > 1 ? 'button' : 'div';
+---
+<div class="mag" id="magazine">
+  <div class="mag-desk" aria-hidden="true">
+    <i data-for="" class="on"></i>
+    {SECTION_SLUGS.map((s) => <i data-for={s} style={`--print: ${SECTIONS[s].color.light}`}></i>)}
+  </div>
+
+  <header class="mag-top">
+    <a class="mag-name" href="/" aria-label={`${SITE.name}, home`}><span>{SITE.name}</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.2 10 3l7 6.2M5 8v9h10V8" /></svg></a>
+    <ArchiveSwitch now="magazine" />
+    <Issue class="mag-issue" {...(Issue === 'button' ? { type: 'button', 'aria-haspopup': 'dialog' } : {})}><b class="mag-issue__no">No. {first.no}</b><span class="mag-issue__t">{first.title}</span>{Issue === 'button' && <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" /></svg>}</Issue>
+    <button type="button" class="mag-tool mag-contents" aria-label="Contents"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h2M8 5h9M3 10h2M8 10h9M3 15h2M8 15h9" /></svg><span>Contents</span></button>
+    <div class="mag-tools" id="mag-tools">
+      <button type="button" class="mag-tool mag-pages" aria-label="All pages"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z" /></svg><span>All pages</span></button>
+      <button type="button" class="mag-tool mag-size" aria-label="Text size: normal"><b aria-hidden="true">Aa</b><span>Text size</span></button>
+      <button type="button" class="mag-tool mag-sound" aria-pressed="false" aria-label="Paper sound"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8v4h3l4 3.5v-11L6 8z" /><path class="is-on" d="M13 7.5c1.4 1.4 1.4 3.6 0 5M15.4 5.2c2.6 2.7 2.6 6.9 0 9.6" /><path class="is-off" d="m13.5 8 4 4m0-4-4 4" /></svg><span>Sound</span></button>
+      {/* The same class as in ThemeToggle.astro, so the script there works this one too. */}
+      <button type="button" class="mag-tool mag-dark theme-toggle" aria-label="Dark mode"><svg class="is-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor" /><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8" /></svg><svg class="is-moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a.6.6 0 0 0-.8-.7A9.6 9.6 0 1 0 21.2 15.4a.6.6 0 0 0-.7-.8Z" /></svg><span>Dark mode</span></button>
+    </div>
+    <button type="button" class="mag-tool mag-more" aria-label="More" aria-expanded="false" aria-controls="mag-tools"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.7" /><circle cx="10" cy="10" r="1.7" /><circle cx="16" cy="10" r="1.7" /></svg></button>
+  </header>
+
+  <div class="mag-stage" role="region" aria-label="The magazine" tabindex="-1">
+    <div class="mag-wait" aria-hidden="true"><img src={first.cover} alt="" width="1200" height="1200" fetchpriority="high" /></div>
+  </div>
+
+  <nav class="mag-bot" aria-label="Turn pages">
+    <button type="button" class="mag-turn mag-prev" aria-label="Previous page" disabled><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11H4m6-6-6 6 6 6" /></svg><span>Back</span></button>
+    <div class="mag-track" role="slider" tabindex="0" aria-label="Place in the magazine" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1"><div class="mag-tip"></div></div>
+    <button type="button" class="mag-return" hidden></button>
+    <span class="mag-where" aria-hidden="true"></span>
+    <button type="button" class="mag-turn mag-next" aria-label="Next page" disabled><span>Next</span><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h14m-6-6 6 6-6 6" /></svg></button>
+  </nav>
+
+  <div class="mag-press" aria-hidden="true"></div>
+  <div class="mag-say sr-only" aria-live="polite"></div>
+  <div class="mag-note" aria-hidden="true"></div>
+  <dialog class="mag-shelf" aria-labelledby="mag-shelf-h"></dialog>
+  <dialog class="mag-plan" aria-labelledby="mag-plan-h"></dialog>
+  <dialog class="mag-zoom" aria-label="Enlarged picture"></dialog>
+  <script type="application/json" class="mag-data" set:html={data} is:inline></script>
+</div>
+
+<script>
+  import type { IssueData, SiteData } from '../lib/magazine';
+
+  const root = document.documentElement;
+  const mag = document.getElementById('magazine')!;
+  const oops = document.querySelector<HTMLElement>('.mag-oops');
+  let reader: Promise<{ start(): Promise<void>; leave(): void }> | undefined;
+
+  /** Fetches the reader the first time it is needed. If that fails, there is always the list. */
+  async function openMagazine() {
+    root.classList.add('is-magazine');
+    try {
+      reader ??= import('../magazine/reader.js').then((m) => m.createReader(mag, JSON.parse(mag.querySelector('.mag-data')!.textContent!) as SiteData & { newest: IssueData }));
+      await (await reader).start();
+    } catch (err) {
+      console.error(err);
+      reader = undefined;
+      root.classList.remove('is-magazine');
+      if (oops) oops.hidden = false;
+    }
+  }
+
+  function openList() {
+    root.classList.remove('is-magazine', 'is-low');
+    reader?.then((r) => r.leave(), () => {});
+  }
+
+  const isOpen = () => root.classList.contains('is-magazine');
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-see]')) {
+    b.addEventListener('click', () => {
+      const list = b.dataset.see === 'list';
+      try { localStorage.setItem('archive', list ? 'list' : 'magazine'); } catch { /* it is not remembered then */ }
+      if (list && isOpen()) {
+        openList();
+        scrollTo(0, 0);
+        document.querySelector<HTMLElement>('.head [data-see="magazine"]')?.focus({ preventScroll: true });
+      } else if (!list && !isOpen()) openMagazine();
+    });
+  }
+  // A link in the list that leads into the magazine, and the browser's way back from there.
+  addEventListener('hashchange', () => { if (/^#(no-\d+$|[^/]+\/.)/.test(location.hash) && !isOpen()) openMagazine(); });
+  addEventListener('popstate', () => { if (!location.hash && !history.state?.at && isOpen()) openList(); });
+  if (isOpen()) openMagazine();
+</script>

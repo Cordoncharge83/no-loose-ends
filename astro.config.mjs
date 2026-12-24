@@ -13,6 +13,8 @@ export default defineConfig({
   site: SITE_URL,
   trailingSlash: 'ignore',
   integrations: [mdx(), sitemap({ filter: (page) => !page.endsWith('/search/') })],
+  // Pictures in posts come in these widths (and their own); src/lib/figures.mjs says how wide each one is shown.
+  image: { breakpoints: [640, 960, 1280, 1920] },
   markdown: {
     // Pictures: sizes, wrapping and side-by-side rows (src/lib/figures.mjs); ||spoilers||: hidden until clicked
     // (src/lib/spoilers.mjs).

@@ -1,0 +1,96 @@
+/*
+ * Opening pages (openers.js). Every size is a share of the page's width: --u is one hundredth of it. The page around
+ * it sets --u, --pl and --pr (its margins), --print (the section's colour) and the paper, ink and accent colours.
+ */
+.op { position: absolute; inset: 0; overflow: hidden; }
+.op__head { position: absolute; top: calc(var(--u) * 7); left: var(--pl); right: var(--pr); }
+.op__k { margin: 0 0 calc(var(--u) * 2.6); font: 700 max(13px, calc(var(--u) * 2.5)) / 1.2 var(--font-ui); }
+.op h2 { margin: 0; text-wrap: balance; overflow-wrap: break-word; }
+.op__sub { margin: calc(var(--u) * 2.4) 0 0; font: italic 420 max(16px, calc(var(--u) * 3.7)) / 1.2 var(--font-body); max-width: 88%; text-wrap: balance; }
+
+/* A drawing that fills the foot of the page, and the words that stand on it. */
+.op__board { position: absolute; left: 0; bottom: 0; width: 100%; }
+.op__board img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.op__words span { position: absolute; font-family: var(--font-mono); line-height: 1.2; overflow-wrap: break-word; }
+.op__words .is-narrow { font-family: var(--font-ui); font-stretch: 75%; letter-spacing: 0; }
+
+/* ---------- Tactics board ---------- */
+.op--tactics h2 { font: 700 calc(var(--u) * 13.6 * var(--t, 1)) / 0.9 var(--font-ui); font-stretch: 75%; text-transform: uppercase; letter-spacing: -0.012em; }
+.op--tactics .op__k { display: flex; align-items: center; gap: 0.6em; }
+.op--tactics .op__k::before { content: ''; width: 0.75em; height: 0.75em; background: #ffd86b; transform: rotate(45deg); }
+
+/* ---------- Blueprint ---------- */
+.op--blueprint { background-image: linear-gradient(rgba(255, 255, 255, 0.13) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.13) 1px, transparent 1px); background-size: calc(var(--u) * 100 / 12) calc(var(--u) * 100 / 12); background-position: 0 100%; }
+.op--blueprint h2 { font: 720 calc(var(--u) * 10.8 * var(--t, 1)) / 0.94 var(--font-display); letter-spacing: -0.042em; font-variation-settings: 'SOFT' 0, 'WONK' 0, 'opsz' 144; }
+.op--blueprint .op__k { font: 600 max(13px, calc(var(--u) * 2.35)) / 1.2 var(--font-mono); }
+
+/* ---------- Still life ---------- */
+.op--still { padding: calc(var(--u) * 11) var(--pr) calc(var(--u) * 9) var(--pl); display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2.4); text-align: center; }
+.op--still .op__k { color: var(--accent); margin: 0; }
+.op--still h2 { font: italic 500 calc(var(--u) * 12.4 * var(--t, 1)) / 0.94 var(--font-display); letter-spacing: -0.035em; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; max-width: 100%; }
+.op--still .op__sub { margin: 0; color: var(--ink-2); }
+.op__orn { margin: 0; font-size: calc(var(--u) * 4.6); line-height: 1; color: var(--accent); }
+.op__still { flex: none; width: calc(100% * var(--v, 1)); height: auto; }
+.op__still.on-night { display: none; }
+.op__dek { margin: 0; font: italic 420 max(17px, calc(var(--u) * 3.9)) / 1.3 var(--font-body); max-width: 92%; color: var(--ink-2); text-wrap: balance; }
+/* By night the drawing has a version of its own. A drawing without one lies on a cream card. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .op__still.on-day { display: none; }
+  :root:not([data-theme='light']) .op__still.on-night { display: block; }
+  :root:not([data-theme='light']) .op__still.is-card { background: #f3ede2; border-radius: 3px; padding: 3%; }
+}
+:root[data-theme='dark'] .op__still.on-day { display: none; }
+:root[data-theme='dark'] .op__still.on-night { display: block; }
+:root[data-theme='dark'] .op__still.is-card { background: #f3ede2; border-radius: 3px; padding: 3%; }
+
+/* ---------- Receipt ---------- */
+/* It hangs over the foot of the page. Where there is no room for all of it, it runs off the page and leaves the title alone. */
+.op--receipt { display: flex; flex-direction: column; }
+.op--receipt h2 { font: 900 calc(var(--u) * 11.6 * var(--t, 1)) / 0.88 var(--font-display); letter-spacing: -0.046em; word-spacing: 0.07em; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+.op--receipt .op__head { position: relative; flex: none; top: 0; left: 0; right: 0; padding: 0; margin: calc(var(--u) * 7) var(--pr) calc(var(--u) * 4) var(--pl); }
+.rcpt { --saw: calc(100% / 20); position: relative; flex: none; margin: auto 7.5% calc(var(--u) * -5) 14%; transform: rotate(-2.4deg); transform-origin: 50% 100%; padding: calc(var(--u) * 5) calc(var(--u) * 5) calc(var(--u) * 7); background: #fffaf2; color: #17140f; font: 500 max(13px, calc(var(--u) * 2.62)) / 1.42 var(--font-mono); clip-path: polygon(0 10px, 2.5% 0, 5% 10px, 7.5% 0, 10% 10px, 12.5% 0, 15% 10px, 17.5% 0, 20% 10px, 22.5% 0, 25% 10px, 27.5% 0, 30% 10px, 32.5% 0, 35% 10px, 37.5% 0, 40% 10px, 42.5% 0, 45% 10px, 47.5% 0, 50% 10px, 52.5% 0, 55% 10px, 57.5% 0, 60% 10px, 62.5% 0, 65% 10px, 67.5% 0, 70% 10px, 72.5% 0, 75% 10px, 77.5% 0, 80% 10px, 82.5% 0, 85% 10px, 87.5% 0, 90% 10px, 92.5% 0, 95% 10px, 97.5% 0, 100% 10px, 100% 100%, 0 100%); }
+.rcpt__top { margin: 0; text-align: center; font-weight: 700; }
+.rcpt table { width: 100%; margin: 0.7em 0; border-collapse: collapse; border-block: 2px dashed #17140f; font: inherit; }
+.rcpt :is(td, th) { padding: 0.22em 0; text-align: left; vertical-align: top; font-weight: 500; border: 0; overflow-wrap: anywhere; }
+.rcpt td { width: 3.4em; padding-right: 1em; text-align: right; font-weight: 700; white-space: nowrap; }
+.rcpt tbody tr:first-child > * { padding-top: 0.8em; }
+.rcpt tbody tr:last-child > * { padding-bottom: 0.8em; }
+.rcpt tfoot > tr > * { border-top: 2px dashed #17140f; padding-block: 0.6em; font-weight: 800; font-size: 1.22em; line-height: 1.2; }
+.is-narrow .rcpt { margin-inline: 7% 4.5%; padding: calc(var(--u) * 4.4) calc(var(--u) * 3.4) calc(var(--u) * 6.5); line-height: 1.26; }
+.is-narrow .rcpt :is(td, th) { padding-block: 0.13em; }
+.is-narrow .rcpt td { width: 2.4em; padding-right: 0.8em; }
+
+/* ---------- Countdown ---------- */
+.op--numbers h2 { font: 900 calc(var(--u) * 15 * var(--t, 1)) / 0.84 var(--font-display); letter-spacing: -0.05em; word-spacing: 0.07em; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+.op--numbers .op__head { right: calc(var(--u) * 5); }
+.op__nums { color: var(--accent-dark); }
+.op__nums span { position: absolute; font-family: var(--font-display); font-weight: 900; line-height: 0.72; letter-spacing: -0.06em; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; font-variant-numeric: lining-nums; }
+.op__nums .n1 { font-size: calc(var(--u) * 118); right: calc(var(--u) * -5); bottom: calc(var(--u) * -13); color: #fffaf2; }
+.op__nums .n2 { font-size: calc(var(--u) * 35); left: calc(var(--u) * 25); bottom: calc(var(--u) * 4); }
+.op__nums .n3 { font-size: calc(var(--u) * 27); left: calc(var(--u) * 7); bottom: calc(var(--u) * 14); }
+.op__nums .n4 { font-size: calc(var(--u) * 21); left: calc(var(--u) * 26); bottom: calc(var(--u) * 33); }
+.op__nums .n5 { font-size: calc(var(--u) * 16.5); left: calc(var(--u) * 11); bottom: calc(var(--u) * 39); }
+.op__nums .n6 { font-size: calc(var(--u) * 13); left: calc(var(--u) * 25); bottom: calc(var(--u) * 52); }
+.op__nums .n7 { font-size: calc(var(--u) * 10.4); left: calc(var(--u) * 14); bottom: calc(var(--u) * 55); }
+.op__nums .n8 { font-size: calc(var(--u) * 8.4); left: calc(var(--u) * 23); bottom: calc(var(--u) * 64.5); }
+.op__nums .n9 { font-size: calc(var(--u) * 6.8); left: calc(var(--u) * 15.5); bottom: calc(var(--u) * 66); }
+.op__nums .n10 { font-size: calc(var(--u) * 5.6); left: calc(var(--u) * 21); bottom: calc(var(--u) * 73); }
+.op__nums .n11 { font-size: calc(var(--u) * 4.7); right: calc(var(--u) * 80.5); bottom: calc(var(--u) * 73.6); }
+.is-squat .op__nums :is(.n10, .n11) { display: none; }
+
+/* ---------- Big title ---------- */
+.op--letters .op__k { position: absolute; top: calc(var(--u) * 7); left: var(--pl); margin: 0; }
+.op--letters h2 { position: absolute; top: calc(var(--u) * 14); left: var(--pl); right: var(--pr); font: 900 calc(var(--u) * 13 * var(--t, 1)) / 0.9 var(--font-display); letter-spacing: -0.05em; word-spacing: 0.05em; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+.op--letters h2.is-plain { line-height: 0.96; letter-spacing: -0.044em; word-spacing: 0.08em; }
+.op--letters .ln { display: block; width: max-content; line-height: 0.83; margin-left: -0.035em; white-space: nowrap; }
+.op--letters i { font-weight: 480; color: var(--accent-dark); letter-spacing: -0.04em; }
+.op__thread { position: absolute; left: 0; bottom: calc(var(--u) * 3); width: 100%; overflow: visible; }
+.op--letters .op__sub ~ .op__thread, .op__thread:has(~ .op__sub) { display: none; }
+.op--letters .op__sub { position: absolute; left: var(--pl); right: var(--pr); bottom: calc(var(--u) * 7); margin: 0; }
+
+/* ---------- Your picture ---------- */
+.op--poster h2 { font: 850 calc(var(--u) * 11.4 * var(--t, 1)) / 0.92 var(--font-display); letter-spacing: -0.046em; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+.op__photo { position: absolute; left: 0; bottom: 0; width: 100%; height: 62%; object-fit: cover; }
+.is-upright .op__photo { height: 100%; }
+.op__shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(14, 11, 7, 0.86), rgba(14, 11, 7, 0.66) 30%, rgba(14, 11, 7, 0) 64%); }
+.is-upright .op__head { top: auto; bottom: calc(var(--u) * 7); }

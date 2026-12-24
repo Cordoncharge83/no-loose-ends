@@ -48,7 +48,7 @@ ranking:                   # optional: makes it a countdown or tier list
 
 ### Images
 
-Put images in an `images/` folder beside the post and use `./` paths. Astro resizes them and converts them to WebP at build time, so drop in originals.
+Put images in an `images/` folder beside the post and use `./` paths. Astro converts them to WebP in several sizes at build time (a phone gets a smaller file than a big screen), so drop in originals.
 
 ```md
 ![Describe what's in the picture.](./images/setup.jpg)
@@ -83,6 +83,35 @@ Wrap text in double bars to hide it until the reader clicks: `||the butler did i
 
 The sample posts are there to show off the layouts. Rewrite them, or delete them, before you publish.
 
+## The magazine
+
+The Archive page (`/archive/`) is a magazine you leaf through, with the plain list one click away. It makes itself from your published posts, so there's nothing to do when you publish: the next build adds the post to the newest issue.
+
+There's one issue a month. A month with fewer than three posts is bound together with the next one, so an issue is always worth picking up, and only the newest issue still grows. The number three and the magazine's few words of its own (the welcome, the goodbye, adverts for your own projects) are in `src/magazine.config.ts`.
+
+Text, pictures, tables, code, rankings and spoilers are all printed. A video, an embed or an interactive part can't be, so the magazine shows a small card there that leads to the article.
+
+Only the pages around the open one are in the browser at any time, and an article's text is fetched when its issue is opened, so the archive stays light however many posts there are. Without JavaScript, or if anything goes wrong, visitors get the list.
+
+### Opening pages
+
+Every post opens with a page of its own. The blog picks one that suits the post: big numerals for a countdown, a receipt for a tier list, and otherwise by the section's look (a tactics board for `hud`, a blueprint for `grid`, a still life for `quiet`, a big title for the rest). To choose yourself, use the studio's *Opening page* panel, or write it at the top of the post:
+
+```yaml
+opener: blueprint                      # numbers, receipt, tactics, blueprint, still, letters or poster
+opener: { style: still, variant: 3 }   # with the drawing number 3 (any whole number gives another one)
+opener:                                # a picture of your own (without `image` it takes the post's cover)
+  style: poster
+  image: ./images/lighthouse.jpg
+  imageAlt: A lighthouse in the evening.
+```
+
+`numbers` needs a countdown and `receipt` a tier list. If a post asks for a page it can't have, the build says so and the post gets the automatic one.
+
+The drawings are made by code (`src/magazine/art/`), in the section's colours. Without a `variant`, the drawing comes from the post's address and stays the same for as long as the address does. A picture drawn by hand for one post goes into the same folder and gets a line in `src/magazine/drawings.json`.
+
+**Adding a style:** describe it in `STYLES` in `src/magazine/styles.js`, write its page in `src/magazine/openers.js` and its look in `src/magazine/openers.css`. The studio shows it by itself.
+
 ## Customising
 
 | What | Where |
@@ -92,6 +121,7 @@ The sample posts are there to show off the layouts. Rewrite them, or delete them
 | Colours, fonts, spacing | `src/styles/global.css` (`:root` and the dark-mode block) |
 | Domain (RSS, sitemap, canonical URLs) | `SITE_URL` in `astro.config.mjs` |
 | About page | `src/pages/about.astro` |
+| The magazine: posts per issue, welcome, adverts | `src/magazine.config.ts` |
 
 ### Adding a section
 
@@ -142,9 +172,11 @@ src/
 ├── content/posts/{rankings,tech,thoughts,vct}/   your writing
 ├── components/      Countdown, TierList, Cover, PostCard, Header…
 ├── layouts/         BaseLayout (head, header, footer)
-├── lib/             post helpers (sections, reading time, tags, related posts)
+├── lib/             post helpers (sections, reading time, tags, related posts, issues, opening pages)
+├── magazine/        the magazine on /archive/: reader, page layout, opening pages and their drawings
 ├── pages/           routes, RSS feeds, search, archive, tags
 ├── styles/          global.css: the design system
+├── magazine.config.ts   the magazine's settings
 └── site.config.ts   identity + sections
 scripts/new-post.mjs
 ```

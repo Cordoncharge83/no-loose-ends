@@ -1,6 +1,7 @@
 import { defineCollection, type ImageFunction } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { STYLES } from './magazine/styles.js';
 
 /** Text that YAML might read as a number (a year like 2007, a film called 1917). */
 const text = z.union([z.string(), z.number()]).transform(String);
@@ -62,6 +63,36 @@ function rankingSchema(image: ImageFunction) {
   ]);
 }
 
+/**
+ * The page a post opens with in the magazine (/archive/). Leave it out and the post gets one that suits it.
+ *   opener: blueprint
+ *   opener: { style: still, variant: 3 }                         another drawing
+ *   opener: { style: poster, image: ./images/my-post/a.jpg, imageAlt: What is in it }
+ */
+function openerSchema(image: ImageFunction) {
+  const names = Object.keys(STYLES) as (keyof typeof STYLES)[];
+  const wanted = `Write one of: ${names.join(', ')}. For example \`opener: ${names[0]}\`.`;
+  return z.preprocess(
+    (value) => (typeof value === 'string' ? { style: value } : value),
+    z
+      .object(
+        {
+          style: z.enum(names, { error: `There is no opening page with this name. ${wanted}` }),
+          /** Which drawing (tactics, blueprint, still). Any whole number from 1. */
+          variant: z.number().int().positive().optional(),
+          /** For `poster`: a picture of your own. Without it the post's cover is used. */
+          image: image().optional(),
+          imageAlt: z.string().optional(),
+        },
+        { error: wanted },
+      )
+      .refine((o) => !o.image || o.imageAlt?.trim(), {
+        message: 'The `opener` has an `image` but no `imageAlt`. Add a short description of the picture.',
+        path: ['imageAlt'],
+      }),
+  );
+}
+
 const posts = defineCollection({
   // Posts live in src/content/posts/<section>/<slug>.md(x).
   // The folder decides the section; the filename decides the URL.
@@ -86,6 +117,8 @@ const posts = defineCollection({
     cover: image().optional(),
     /** Describe the cover for people who can't see it. Required when there's a cover. */
     coverAlt: z.string().optional(),
+    /** The post's opening page in the magazine (/archive/), see openerSchema above. */
+    opener: openerSchema(image).optional(),
       })
       .refine((d) => !d.cover || (d.coverAlt && d.coverAlt.trim()), {
         message: 'This post has a `cover` but no `coverAlt`. Add a short description of the image.',

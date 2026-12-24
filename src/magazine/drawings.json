@@ -1,0 +1,40 @@
+{
+  "//": "Drawings made by hand for single articles. An article listed here opens with its own drawing unless the post itself asks for another opening page (see styles.js). `file` is in ./art/. `quote` is a line from the article for the magazine's quote pages, `pulls` are lines set large between its paragraphs, each before the paragraph that begins with `before`.",
+  "vct/the-oq-meta-and-what-to-expect-in-2027": {
+    "style": "tactics", "file": "vct-tactics.webp", "w": 900, "h": 1200,
+    "alt": "A tactics board: four identical markers queue for the usual route into site B while one yellow marker takes the empty route to site A.",
+    "quote": "I was just drowning in Valorant and couldn’t keep up."
+  },
+  "rankings/were-these-valorant-bundles-worth-it": {
+    "total": "bundles judged",
+    "quote": "I waited years for this only to get two skins + an awful melee T-T"
+  },
+  "rankings/my-favorite-sitcoms-ranked": {
+    "quote": "These rankings are final until I change my mind."
+  },
+  "thoughts/why-a-blog": {
+    "style": "still", "file": "shelf-river.webp", "w": 900, "h": 640,
+    "alt": "A sturdy shelf with books, a plant, a cassette and a trophy, above a river that carries speech bubbles and scraps of paper away.",
+    "quote": "A feed is a river. I wanted a shelf."
+  },
+  "thoughts/the-rewatch": {
+    "style": "still", "file": "rewatch.webp", "w": 900, "h": 640,
+    "alt": "An old television lights an armchair, whose shadow on the wall is a smaller, younger chair.",
+    "quote": "A rewatch is a conversation with whoever you were the first time."
+  },
+  "tech/woodland-village": {
+    "style": "blueprint", "file": "woodland-map.webp", "w": 900, "h": 1200,
+    "alt": "A blueprint of the Woodland Village: a path leads from the entrance past the old tree to the garden gate, with the schoolhouse, workshop, map lodge, trading post, tavern and tournament yard around it.",
+    "quote": "Exploring should be optional.",
+    "pulls": [{ "text": "Drawing the layout is one thing. Bringing it to life in code is another.", "before": "The village’s buildings double" }]
+  },
+  "tech/smosh-story-finder": {
+    "style": "blueprint", "file": "story-finder.webp", "w": 900, "h": 1200,
+    "alt": "A blueprint of a couch with a long ribbon of video spilling out from between its cushions; one piece has been pulled out and circled.",
+    "quote": "One of the decisions I’m happiest with is something I didn’t implement.",
+    "pulls": [
+      { "text": "One of the decisions I’m happiest with is something I didn’t implement.", "before": "Of course, this approach has limitations" },
+      { "text": "Automation handles repetitive work, while human review handles uncertainty.", "before": "Crucially, this step never changes" }
+    ]
+  }
+}

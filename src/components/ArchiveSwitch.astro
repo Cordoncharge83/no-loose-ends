@@ -1,0 +1,20 @@
+---
+/** The two ways to see the archive. The script in Magazine.astro listens to both buttons. */
+interface Props {
+  now: 'magazine' | 'list';
+}
+const { now } = Astro.props;
+---
+<div class="see" role="group" aria-label="How to browse the archive">
+  <button type="button" data-see="magazine" aria-pressed={now === 'magazine' ? 'true' : 'false'}>Magazine</button>
+  <button type="button" data-see="list" aria-pressed={now === 'list' ? 'true' : 'false'}>List</button>
+</div>
+
+<style>
+  .see { flex: none; display: inline-flex; padding: 3px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+  button { min-height: 38px; padding: 0 0.95rem; border: 0; border-radius: 6px; background: none; color: inherit; font: 600 15px/1.2 var(--font-ui); cursor: pointer; }
+  button[aria-pressed='true'] { background: var(--paper); box-shadow: 0 1px 2px rgba(40, 26, 8, 0.25); }
+  :global(:root[data-theme='dark']) button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+  @media (prefers-color-scheme: dark) { :global(:root:not([data-theme='light'])) button[aria-pressed='true'] { background: var(--ink); color: var(--paper); } }
+  @media (max-width: 760px) { button { padding: 0 0.6rem; } }
+</style>
