@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import { SITE, SECTIONS } from '../site.config';
-import { postUrl, sectionOf, type Post } from '../lib/posts';
+import { postUrl, rankingName, sectionOf, type Post } from '../lib/posts';
 import PostMeta from './PostMeta.astro';
 import Cover from './Cover.astro';
 
@@ -15,7 +15,7 @@ const { post, variant = 'standard', headingLevel = 3, showKicker = true } = Astr
 const section = sectionOf(post);
 const url = postUrl(post);
 const H = `h${headingLevel}` as 'h2' | 'h3';
-const kind = post.data.ranking ? (post.data.ranking.format === 'tiers' ? 'Tier list' : 'Countdown') : undefined;
+const kind = rankingName(post, () => 'Countdown');
 ---
 <article class:list={['card', `card--${variant}`]} data-section={section}>
   {variant === 'lead' && (

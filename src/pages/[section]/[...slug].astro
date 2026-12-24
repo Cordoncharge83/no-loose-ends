@@ -5,8 +5,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import PostMeta from '../../components/PostMeta.astro';
 import PostCard from '../../components/PostCard.astro';
 import Ranking from '../../components/Ranking.astro';
+import PostText from '../../components/PostText.astro';
 import { SECTIONS, type SectionLook } from '../../site.config';
-import { getPosts, sectionOf, slugOf, postUrl, relatedPosts, tagSlug, type Post } from '../../lib/posts';
+import { getPosts, sectionOf, slugOf, postUrl, rankingName, relatedPosts, tagSlug, type Post } from '../../lib/posts';
+import { hasPlaces } from '../../lib/tierlists.mjs';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
@@ -29,7 +31,9 @@ const toc = headings.filter((h) => h.depth === 2);
 const look = SECTIONS[section].look as SectionLook;
 const showToc = look === 'grid' && toc.length >= 3;
 const related = await relatedPosts(post, 3);
-const { title, description, tags, ranking, date, cover, coverAlt } = post.data;
+const { title, description, tags, ranking, tierlists, date, cover, coverAlt } = post.data;
+const kind = rankingName(post);
+const listsInText = tierlists.length > 0 || hasPlaces(post.body);
 // The picture shown when the post is shared: its cover, or else a card with its title (src/pages/og/).
 const coverImage = cover ? await getImage({ src: cover, width: 1200, format: 'jpg' }) : undefined;
 const share = coverImage
@@ -37,10 +41,10 @@ const share = coverImage
   : { src: `/og/posts/${section}/${slugOf(post)}.png`, alt: `“${title}”, on a ${SECTIONS[section].title} card from No Loose Ends.`, width: 1200, height: 630 };
 ---
 <BaseLayout title={title} description={description} section={section} ogType="article" publishedTime={date} image={share}>
-  <article class:list={['post', `post--${look}`, { 'has-ranking': !!ranking }]} data-pagefind-meta={`section:${SECTIONS[section].title}`}>
+  <article class:list={['post', `post--${look}`, { 'has-ranking': !!kind }]} data-pagefind-meta={`section:${SECTIONS[section].title}`}>
     <header class="head">
       <div class="wrap head-inner">
-        <p class="kicker" data-pagefind-ignore><a href={`/${section}/`}>{SECTIONS[section].title}</a>{ranking && <span class="kind">{ranking.format === 'tiers' ? 'Tier list' : `Top ${ranking.items.length}`}</span>}</p>
+        <p class="kicker" data-pagefind-ignore><a href={`/${section}/`}>{SECTIONS[section].title}</a>{kind && <span class="kind">{kind}</span>}</p>
         <h1 class="title" data-pagefind-weight="10">{title}</h1>
         <p class="dek">{description}</p>
         <div class="byline" data-pagefind-ignore>
@@ -69,9 +73,11 @@ const share = coverImage
         </nav>
       )}
       <div class="content">
-        <div class="prose">
-          <Content />
-        </div>
+        {listsInText ? <PostText post={post} class="prose"><Content /></PostText> : (
+          <div class="prose">
+            <Content />
+          </div>
+        )}
         {ranking && (
           <div class="ranking-block">
             <h2 class="sr-only">The ranking</h2>
@@ -171,6 +177,8 @@ const share = coverImage
   .content { max-width: var(--measure); width: 100%; margin-inline: auto; }
   .has-ranking .content { max-width: 52rem; }
   .has-ranking .prose { max-width: var(--measure); }
+  .prose--more > :global(:first-child) { margin-top: 0; } /* the tier list above it keeps the distance */
+  .prose--more > :global(:is(h2, h3):first-child) { margin-top: 1rem; }
   .layout.has-toc { grid-template-columns: 14rem minmax(0, 1fr); gap: 3rem; }
   .layout.has-toc .content { margin-inline: 0; }
   .toc { position: sticky; top: 1.5rem; align-self: start; font-family: var(--font-ui); font-size: 0.85rem; border-top: 3px solid var(--accent); padding-top: 0.75rem; }
@@ -186,7 +194,7 @@ const share = coverImage
   }
 
   /* Thoughts: a drop cap opens the essay */
-  .post--quiet .prose > :global(p:first-of-type)::first-letter {
+  .post--quiet .prose:not(.prose--more) > :global(p:first-of-type)::first-letter {
     float: left; font-family: var(--font-display); font-weight: 800; font-size: 4.6em; line-height: 0.8;
     padding: 0.06em 0.1em 0 0; color: var(--accent); font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144;
   }

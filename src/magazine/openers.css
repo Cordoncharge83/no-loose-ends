@@ -6,6 +6,7 @@
 .op__head { position: absolute; top: calc(var(--u) * 7); left: var(--pl); right: var(--pr); }
 .op__k { margin: 0 0 calc(var(--u) * 2.6); font: 700 max(13px, calc(var(--u) * 2.5)) / 1.2 var(--font-ui); }
 .op h2 { margin: 0; text-wrap: balance; overflow-wrap: break-word; }
+.op:not(.op--letters) h2 { overflow-wrap: normal; } /* fitOpening() finds the size at which the longest word fits */
 .op__sub { margin: calc(var(--u) * 2.4) 0 0; font: italic 420 max(16px, calc(var(--u) * 3.7)) / 1.2 var(--font-body); max-width: 88%; text-wrap: balance; }
 
 /* A drawing that fills the foot of the page, and the words that stand on it. */

@@ -5,6 +5,7 @@ import sitemap from '@astrojs/sitemap';
 import { satteri } from '@astrojs/markdown-satteri';
 import { spoilersPlugin } from './src/lib/spoilers.mjs';
 import { figuresPlugin } from './src/lib/figures.mjs';
+import { tierListsPlugin } from './src/lib/tierlists.mjs';
 
 // Change this to your real domain once you deploy (used for RSS, sitemap, canonical URLs).
 const SITE_URL = 'https://no-loose-ends.moudka.com';
@@ -17,8 +18,8 @@ export default defineConfig({
   image: { breakpoints: [640, 960, 1280, 1920] },
   markdown: {
     // Pictures: sizes, wrapping and side-by-side rows (src/lib/figures.mjs); ||spoilers||: hidden until clicked
-    // (src/lib/spoilers.mjs).
-    processor: satteri({ hastPlugins: [figuresPlugin, spoilersPlugin] }),
+    // (src/lib/spoilers.mjs); [[tier list 1]]: the place of a tier list (src/lib/tierlists.mjs).
+    processor: satteri({ hastPlugins: [figuresPlugin, spoilersPlugin, tierListsPlugin] }),
     shikiConfig: {
       themes: { light: 'github-light-high-contrast', dark: 'github-dark-dimmed' },
       defaultColor: false,

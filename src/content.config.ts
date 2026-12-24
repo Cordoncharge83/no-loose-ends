@@ -10,6 +10,37 @@ const text = z.union([z.string(), z.number()]).transform(String);
  * The ranking schemas take Astro's `image()` helper, so each entry can have its own picture (a poster, a cover):
  * a path relative to the post, e.g. ./images/my-post/the-office.jpg. It is resized and optimised like any image.
  */
+function tierListFields(image: ImageFunction) {
+  const tierItem = z.union([
+    text,
+    z
+      .object({
+        /** Can be left out when there's a picture: the tile is then just the picture. */
+        title: text.optional(),
+        note: z.string().optional(),
+        /** Optional picture: the item becomes a poster tile. */
+        image: image().optional(),
+        /** For a picture without a title: what's in it, for people who can't see it. */
+        alt: z.string().optional(),
+      })
+      .refine((i) => i.title?.trim() || i.image, { message: 'An item in a tier needs a `title` or an `image` (or both).' }),
+  ]);
+  return {
+    /** Optional name of the whole list, on top of it. */
+    title: text.optional(),
+    tiers: z
+      .array(
+        z.object({
+          tier: text, // "S", "A", "B" ... or a word or phrase ("Worth the money"): TierList sizes it to fit
+          label: z.string().optional(), // e.g. "Perfect television"
+          items: z.array(tierItem),
+        }),
+      )
+      .min(1),
+    honourable: z.array(text).optional(),
+  };
+}
+
 function rankingSchema(image: ImageFunction) {
   /** One entry in a countdown ranking. List them best-first (#1 at the top of the file). */
   const rankedItem = z.object({
@@ -27,16 +58,6 @@ function rankingSchema(image: ImageFunction) {
     image: image().optional(),
   });
 
-  const tierItem = z.union([
-    text,
-    z.object({
-      title: text,
-      note: z.string().optional(),
-      /** Optional picture: the item becomes a poster tile. */
-      image: image().optional(),
-    }),
-  ]);
-
   return z.discriminatedUnion('format', [
     z.object({
       format: z.literal('countdown'),
@@ -47,19 +68,7 @@ function rankingSchema(image: ImageFunction) {
       items: z.array(rankedItem).min(1),
       honourable: z.array(text).optional(),
     }),
-    z.object({
-      format: z.literal('tiers'),
-      tiers: z
-        .array(
-          z.object({
-            tier: text, // "S", "A", "B" ... or a word or phrase ("Worth the money"): TierList sizes it to fit
-            label: z.string().optional(), // e.g. "Perfect television"
-            items: z.array(tierItem),
-          }),
-        )
-        .min(1),
-      honourable: z.array(text).optional(),
-    }),
+    z.object({ format: z.literal('tiers'), ...tierListFields(image) }),
   ]);
 }
 
@@ -112,7 +121,10 @@ const posts = defineCollection({
     featured: z.boolean().default(false),
     /** A line pulled from the post, shown big on the front page when it leads. */
     pullquote: z.string().optional(),
+    /** The post's countdown or tier list. It comes after the text. */
     ranking: rankingSchema(image).optional(),
+    /** Tier lists in the text, as many as you like. [[tier list 1]] on a line of its own is the place of the first one. */
+    tierlists: z.array(z.object(tierListFields(image))).default([]),
     /** A cover image, path relative to the post file, e.g. ./images/my-cover.jpg */
     cover: image().optional(),
     /** Describe the cover for people who can't see it. Required when there's a cover. */

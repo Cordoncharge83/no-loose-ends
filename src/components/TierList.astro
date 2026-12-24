@@ -1,15 +1,27 @@
 ---
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-interface TierItem { title: string; note?: string; image?: ImageMetadata }
+interface TierItem { title?: string; note?: string; image?: ImageMetadata; alt?: string }
 interface Tier { tier: string; label?: string; items: (string | TierItem)[] }
-interface Props { tiers: Tier[]; honourable?: string[] }
-const { tiers, honourable } = Astro.props;
+interface Props {
+  tiers: Tier[];
+  honourable?: string[];
+  /** The name of the whole list, on top of it. */
+  title?: string;
+  /** Different for every list on a page: the tiers' addresses begin with it. */
+  id?: string;
+  /** It stands between two paragraphs, not after the text (see PostText.astro). */
+  inText?: boolean;
+}
+const { tiers, honourable, title, id = 'tierlist', inText } = Astro.props;
+const Tier = title ? 'h4' : 'h3'; // a tier's name is a heading, one level below the list's own
 // The top tier gets the full accent (with light text). Lower tiers fade from 36% towards paper:
 // light enough that the page's ink stays readable on them for any section colour that passes the
 // contrast check in src/lib/theme.ts, in both themes.
 const strength = (i: number) => (i === 0 ? 100 : Math.round(36 - ((i - 1) / Math.max(1, tiers.length - 2)) * 28));
-const norm = (it: string | TierItem): TierItem => (typeof it === 'string' ? { title: it } : it);
+const norm = (it: string | TierItem): TierItem => (typeof it === 'string' ? { title: it } : { ...it, title: it.title?.trim() || undefined });
+/** With a title next to it a picture is decoration. Without one, its description is all that a screen reader has. */
+const altOf = (it: TierItem) => (it.title ? '' : (it.alt?.trim() || (it.note ? '' : 'A picture without a description')));
 // Tier names can be anything: "S" gets the big letter, a short word a smaller one, a phrase wraps in smaller type.
 // (The studio's preview uses the same lengths: keep them in step.)
 const nameSize = (name: string) => {
@@ -23,23 +35,24 @@ const TILE_REM = 9.5; // the tile height on wide screens; 8.25rem on phones
 const hasPhrases = tiers.some((t) => nameSize(t.tier) === 'phrase');
 const hasPics = tiers.some((t) => t.items.some((it) => typeof it !== 'string' && it.image));
 ---
-<section class:list={['tierlist', { 'has-phrases': hasPhrases, 'has-pics': hasPics }]} aria-label="Tier list">
+<section class:list={['tierlist', { 'has-phrases': hasPhrases, 'has-pics': hasPics, 'in-text': inText }]} aria-label={title ? `Tier list: ${title}` : 'Tier list'}>
+  {title && <h3 class="heading" id={id}>{title}</h3>}
   {tiers.map((t, i) => (
     <div class="row" style={`--mix:${strength(i)}%`}>
-      <h3 class="tier" id={`tierlist-${i}`}>
+      <Tier class="tier" id={`${id}-${i}`}>
         <span class="name">
           <span class:list={['letter', `letter--${nameSize(t.tier)}`]}>{t.tier}</span>{' '}
           {t.label && <span class="label">{t.label}</span>}
         </span>
-      </h3>
-      <ul class="items" aria-labelledby={`tierlist-${i}`}>
+      </Tier>
+      <ul class="items" aria-labelledby={`${id}-${i}`}>
         {t.items.map(norm).map((it, j) => (
-          <li class:list={{ 'has-pic': it.image }} style={`--tilt:${((j * 7 + i * 3) % 5) - 2}${it.image ? `;--ar:${shape(it.image).toFixed(4)}` : ''}`}>
+          <li class:list={{ 'has-pic': it.image, 'is-bare': it.image && !it.title && !it.note }} style={`--tilt:${((j * 7 + i * 3) % 5) - 2}${it.image ? `;--ar:${shape(it.image).toFixed(4)}` : ''}`}>
             {it.image && (
-              <Image src={it.image} alt="" widths={[240, 480, 720, 960]}
+              <Image src={it.image} alt={altOf(it)} widths={[240, 480, 720, 960]}
                 sizes={`(max-width: 560px) ${(8.25 * shape(it.image)).toFixed(2)}rem, ${(TILE_REM * shape(it.image)).toFixed(2)}rem`} />
             )}
-            <span class="it">{it.title}</span>{' '}
+            {it.title && <span class="it">{it.title}</span>}{' '}
             {it.note && <span class="note">{it.note}</span>}
           </li>
         ))}
@@ -57,6 +70,13 @@ const hasPics = tiers.some((t) => t.items.some((it) => typeof it !== 'string' &&
 
 <style>
   .tierlist { margin-block: 3rem 1rem; border: 2px solid var(--rule); }
+  .tierlist.in-text { margin-block: 2.75rem; }
+  .tierlist.in-text:first-child { margin-top: 0; }
+  :global(.prose:has(> :is(h2, h3, h4):last-child)) + .tierlist.in-text { margin-top: 1.25rem; } /* right under its heading */
+  .heading {
+    padding: 0.95rem 1.1rem 1.05rem; border-bottom: 2px solid var(--rule); overflow-wrap: anywhere;
+    font-size: clamp(1.4rem, 1.1rem + 1.3vw, 2rem); font-weight: 800; letter-spacing: -0.015em; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 72;
+  }
   /* With pictures, the board spreads past the text column on wide screens, so more tiles fit on a row. */
   @media (min-width: 72rem) { :global(.layout:not(.has-toc)) .tierlist.has-pics { margin-inline: -6rem; } }
   @media (min-width: 76rem) { :global(.layout:not(.has-toc)) .tierlist.has-pics { margin-inline: -8rem; } }
@@ -72,7 +92,7 @@ const hasPics = tiers.some((t) => t.items.some((it) => typeof it !== 'string' &&
   /* The name stays in view while its tier is on screen: centred when the tier fits, otherwise it rides along
      the visible part (sticking to the top or bottom edge). */
   .name { position: sticky; top: 1rem; bottom: 1rem; display: grid; justify-items: center; gap: 0.25rem; min-width: 0; }
-  .row:first-child .tier { color: var(--accent-ink); }
+  .row:first-of-type .tier { color: var(--accent-ink); }
   .letter { font-family: var(--font-display); font-weight: 900; font-size: clamp(2.8rem, 7vw, 4.5rem); line-height: 0.85; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
   .letter--word { font-size: clamp(1.6rem, 3.6vw, 2.4rem); line-height: 0.95; }
   .letter--phrase {
@@ -102,6 +122,9 @@ const hasPics = tiers.some((t) => t.items.some((it) => typeof it !== 'string' &&
   }
   .has-pic .it { font-size: 0.88rem; overflow-wrap: anywhere; }
   .has-pic .note { font-size: 0.68rem; }
+  /* Only a picture: the frame is as wide on every side. */
+  .items li.is-bare { padding: 0.3rem; }
+  .is-bare img { margin-bottom: 0; }
   .items li.empty { border-style: dashed; box-shadow: none; color: var(--ink-3); font-style: italic; transform: none; }
   .hm { padding: 1rem 1.2rem; border-top: 2px solid var(--rule); background: var(--paper-2); }
   .hm p + p { margin-top: 0.4rem; color: var(--ink-2); }
@@ -118,5 +141,6 @@ const hasPics = tiers.some((t) => t.items.some((it) => typeof it !== 'string' &&
     .label { font-size: 0.72rem; }
     .items { padding: 0.75rem; gap: 0.5rem; }
     .items { --tile-h: 8.25rem; }
+    .items li.is-bare { max-width: calc(50% - 0.85rem - 3px); } /* two wide ones next to each other */
   }
 </style>

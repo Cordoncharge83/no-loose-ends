@@ -35,10 +35,10 @@ export function automaticStyle({ look, ranking }) {
 }
 
 /** What a post would need for this style and hasn't got: 'countdown', 'tiers' or 'picture'. Nothing if it can have it. */
-export function lacks(style, { ranking, picture }) {
+export function lacks(style, { ranking, tiers, picture }) {
   const needs = STYLES[style]?.needs;
-  const has = !needs || (needs === 'picture' ? picture : needs === ranking);
-  return has ? undefined : needs;
+  const has = { countdown: ranking === 'countdown', tiers: tiers || ranking === 'tiers', picture };
+  return !needs || has[needs] ? undefined : needs;
 }
 
 /**
@@ -48,13 +48,14 @@ export function lacks(style, { ranking, picture }) {
  * @param {object} o
  * @param {string} o.look the look of the post's section
  * @param {string} [o.ranking] 'countdown', 'tiers' or nothing
+ * @param {boolean} [o.tiers] whether it has a tier list, also next to a countdown
  * @param {boolean} [o.picture] whether there is a picture for the style `poster`
  * @param {string} [o.asked] the style the post asks for
  * @param {{style?: string, file?: string}} [o.own] what drawings.json says about the post
  * @returns {{style: string, byHand: boolean, missing?: string}} `missing`: the post asks for a style it can't have yet
  */
-export function decide({ look, ranking, picture, asked, own }) {
-  const missing = asked && lacks(asked, { ranking, picture });
+export function decide({ look, ranking, tiers, picture, asked, own }) {
+  const missing = asked && lacks(asked, { ranking, tiers, picture });
   if (asked && !missing) return { style: asked, byHand: false };
   // A drawing made by hand belongs to the post until it asks for something else.
   return { style: own?.style ?? automaticStyle({ look, ranking }), byHand: Boolean(own?.file), missing };

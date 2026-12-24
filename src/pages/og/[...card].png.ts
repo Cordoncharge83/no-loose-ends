@@ -6,7 +6,7 @@
  */
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { SITE, SECTIONS, SECTION_SLUGS, type SectionSlug } from '../../site.config';
-import { getPosts, sectionOf, slugOf } from '../../lib/posts';
+import { getPosts, rankingName, sectionOf, slugOf } from '../../lib/posts';
 import { postCard, sectionCard, siteCard } from '../../lib/share-card.mjs';
 
 type Card =
@@ -22,11 +22,9 @@ export const getStaticPaths = (async () => {
   ];
   for (const post of posts.filter((p) => !p.data.cover)) {
     const section = sectionOf(post);
-    const r = post.data.ranking;
-    const kind = r ? (r.format === 'tiers' ? 'Tier list' : `Top ${r.items.length}`) : undefined;
     cards.push({
       params: { card: `posts/${section}/${slugOf(post)}` },
-      props: { kind: 'post', section, title: post.data.title, label: [SECTIONS[section].title, kind].filter(Boolean).join(' · ') },
+      props: { kind: 'post', section, title: post.data.title, label: [SECTIONS[section].title, rankingName(post)].filter(Boolean).join(' · ') },
     });
   }
   return cards;

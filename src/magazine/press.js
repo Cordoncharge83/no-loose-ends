@@ -108,20 +108,37 @@ const SPAN = {
     const art = `<div class="en__art"${kind === 'side' ? ` style="aspect-ratio:${it.img.w}/${it.img.h}"` : ''}>${image(it.img, kind === 'side' ? a : Math.max(g.cw, a / r))}${kind === 'over' ? `<div class="en__cap">${title}</div>` : ''}</div>`;
     return `<div class="en en--${kind}" style="--a:${a}px">${art}${kind === 'over' ? verdict : `<div class="en__txt">${title}${verdict}</div>`}</div>`;
   },
+  board(it) {
+    const row = (r) => {
+      const mix = r.i === 0 ? 100 : Math.round(36 - ((r.i - 1) / Math.max(1, r.of - 2)) * 28); // the colours of the blog's own tier lists
+      const items = r.items.map((i) => { const ar = i.img && tileShape(i.img); return `<li${ar ? ` class="bd__pic" style="--w:${Math.floor(it.h * ar * 10) / 10}px;--ar:${ar.toFixed(3)}"` : ''}>${ar ? `<span class="tile">${image(i.img, it.h * Math.max(ar, i.img.w / i.img.h))}</span>` : ''}${tierWords(i)}</li>`; }).join('');
+      return `<div class="bd__t${r.i ? '' : ' is-top'}" style="--mix:${mix}%">${boardName(r)}${items ? `<ul>${items}</ul>` : '<p class="bd__none">Nothing. Yet.</p>'}</div>`;
+    };
+    const more = it.more ? `<div class="bd__more"><h5>${esc(it.more.title)}</h5><p>${it.more.items.map(esc).join(' · ')}</p></div>` : '';
+    return `<section class="bd${it.names ? '' : ' bd--bands'}${it.cut ? ' is-cut' : ''}${it.rest ? ' is-rest' : ''}" style="--n:${it.names}px;--air:${it.air ?? 0}px">${it.title ? `<h4>${esc(it.title)}</h4>` : ''}${it.rows.map(row).join('')}${more}</section>`;
+  },
   tier(it, g) {
-    const head = `<header><h3>${esc(it.name)}</h3>${it.label || it.more ? `<p>${it.more ? 'Continued' : esc(it.label)}</p>` : ''}</header>`;
+    const head = `<header>${it.over ? `<p class="tr__of">${it.over}</p>` : ''}<h3>${esc(it.name)}</h3>${it.label || it.more ? `<p>${it.more ? 'Continued' : esc(it.label)}</p>` : ''}</header>`;
     const size = `--f:${it.f ?? 0.87 * Math.max(1, g.scale)};--air:${it.air ?? 0}px${it.tall ? `;height:${it.tall}px` : ''}`; const more = it.more ? ' is-more' : '';
     if (!it.items.length) return `<section class="tr" style="${size}">${head}<p class="tr__none">Nothing. Yet.</p></section>`;
-    const words = (i) => `<b>${esc(i.name)}</b>${i.note ? `<span class="tr__n">${esc(i.note)}</span>` : ''}`;
-    if (!it.pics) return `<section class="tr${more}" style="${size}">${head}<ul class="${it.items.length < 7 && !it.more ? 'few' : ''}" style="--rows:${Math.ceil(it.items.length / 2)}">${it.items.map((i) => `<li>${words(i)}</li>`).join('')}</ul></section>`;
+    if (it.h) return `<section class="tr${more} tr--loose" style="${size}">${head}<ul>${it.items.map((i) => `<li style="width:${Math.floor(it.h * tileShape(i.img) * 10) / 10}px;--ar:${tileShape(i.img).toFixed(3)}"><span class="tile">${image(i.img, it.h * Math.max(tileShape(i.img), i.img.w / i.img.h))}</span></li>`).join('')}</ul></section>`;
+    if (!it.pics) return `<section class="tr${more}" style="${size}">${head}<ul class="${it.items.length < 7 && !it.more ? 'few' : ''}" style="--rows:${Math.ceil(it.items.length / 2)}">${it.items.map((i) => `<li>${tierWords(i)}</li>`).join('')}</ul></section>`;
     // With pictures: one below the other with the words beside them (a), or as tiles with c in a row.
     const w = it.a ? it.a : (g.cw - TILE_GAP * (it.c - 1)) / it.c;
     const tile = (i) => (i.img ? `<span class="tile">${image(i.img, Math.max(w, (w / it.ar) * (i.img.w / i.img.h)))}</span>` : `<span class="tile tile--none" aria-hidden="true">${esc([...i.name][0] ?? '')}</span>`);
-    return `<section class="tr${more} tr--${it.a ? 'rows' : 'tiles'}" style="${size};--ar:${it.ar.toFixed(3)};${it.a ? `--a:${it.a}px` : `--c:${it.c}`}">${head}<ul>${it.items.map((i) => `<li>${tile(i)}<div>${words(i)}</div></li>`).join('')}</ul></section>`;
+    return `<section class="tr${more} tr--${it.a ? 'rows' : 'tiles'}" style="${size};--ar:${it.ar.toFixed(3)};${it.a ? `--a:${it.a}px` : `--c:${it.c}`}">${head}<ul>${it.items.map((i) => { const words = tierWords(i); return `<li>${tile(i)}${words && `<div>${words}</div>`}</li>`; }).join('')}</ul></section>`;
   },
 };
 const TILE_GAP = 12;
-
+/** An item of a tier may be no more than a picture. */
+const isBare = (i) => !i.name && !i.note;
+const tierWords = (i) => `${i.name ? `<b>${esc(i.name)}</b>` : ''}${i.note ? `<span class="tr__n">${esc(i.note)}</span>` : ''}`;
+const usualShape = (items) => { const shapes = items.filter((x) => x.img).map((x) => x.img.w / x.img.h).sort((a, b) => a - b); return Math.min(1.78, Math.max(0.68, shapes[shapes.length >> 1])); };
+/** On a board every picture keeps its shape, within the same limits as on the blog's pages. */
+const tileShape = (img) => Math.min(16 / 9, Math.max(2 / 3, img.w / img.h));
+const isMixed = (items) => { const all = items.map((i) => tileShape(i.img)); return Math.max(...all) > Math.min(...all) * 1.3; };
+const BOARD_GAP = 8;
+const boardName = (r) => { const n = [...r.name].length; return `<h5 class="bd__n${n > 6 ? ' is-phrase' : n > 3 ? ' is-word' : ''}"><b>${esc(r.name)}</b>${r.label && !r.cont ? `<span>${esc(r.label)}</span>` : ''}</h5>`; };
 export class Press {
   /** host: an element off screen in which pieces are measured. */
   constructor(host) { this.host = host; }
@@ -132,6 +149,7 @@ export class Press {
    *   first         where in the text the page begins: 12.4 is four tenths into piece 12, whatever the size of the page
    *   begins        the place in the countdown that stands at the top of it, or 0
    *   left, tier    the room that is left at its foot; how far down the tiers it is, from 0 to 1
+   *   list          whether it begins with a tier list that stands in the text
    */
   set({ section, url, flow }, g) {
     const box = node(`pg press look-${g.look}${g.small ? ' is-small' : ''}`);
@@ -155,7 +173,7 @@ export class Press {
       }
       // A page with nothing but a picture begins where the text on the next page does. Each still needs a place of its own.
       for (let i = pages.length - 2; i >= 0; i--) if (pages[i].first >= pages[i + 1].first) pages[i].first = pages[i + 1].first - 1e-4;
-      return pages.map(({ html, bands, first, begins, left, tier }) => ({ html, bands, first, begins, left, tier }));
+      return pages.map(({ html, bands, first, begins, left, tier, list }) => ({ html, bands, first, begins, left, tier, list }));
     } finally { box.remove(); }
   }
 
@@ -185,21 +203,23 @@ export class Press {
       if (it.t === 'hr') { it.solid = true; it.sb = 0; }
       if (it.t === 'quote' || it.t === 'colfig') { it.solid = true; it.sb = 0.5; it.sa = 0.5; }
       if (it.pause && it.text) it.sa = (it.sa ?? 0) + it.pause;
-      if (['entry', 'tier', 'stand', 'pre', 'table', 'card'].includes(it.t)) it.inOrder = true; // pictures may drift a little, these may not
-      if (it.t === 'tier' && it.items.some((x) => x.img)) {
-        // Tiles share one shape, the usual shape of this tier's pictures.
-        const shapes = it.items.filter((x) => x.img).map((x) => x.img.w / x.img.h).sort((a, b) => a - b);
-        it.pics = true; it.ar = Math.min(1.78, Math.max(0.68, shapes[shapes.length >> 1]));
-      }
+      if (['entry', 'tier', 'stand', 'pre', 'table', 'card', 'board'].includes(it.t)) it.inOrder = true; // pictures may drift a little, these may not
+      if (it.t === 'tier') { it.over = esc(it.title ?? ''); if (it.items.some((x) => x.img)) { it.pics = true; it.ar = usualShape(it.items); } } // tiles share one shape, the usual one of this tier's pictures
       out.push(it);
     });
     // A heading over nothing but pictures belongs to the first of them. A heading with text stays with its text.
-    const alone = (i) => { const next = out.slice(i + 1).find((x) => x.t !== 'fig'); return !next || !['p', 'li', 'bq', 'pre', 'table', 'card'].includes(next.t); };
+    const alone = (i) => { const next = out.slice(i + 1).find((x) => x.t !== 'fig'); return !next || !['p', 'li', 'bq', 'pre', 'table', 'card', 'board'].includes(next.t); };
     for (let i = 0; i < out.length - 1; i++) if (out[i].keep && out[i + 1].t === 'fig' && alone(i)) { out[i + 1].head = out[i].h; out.splice(i, 1); }
+    // The same for a heading over a tier list with pages of its own: it goes on top of each of them, like the list's title.
+    for (let i = 0; i < out.length - 1; i++) if (out[i].keep && out[i + 1].t === 'tier') {
+      const [{ h }] = out.splice(i, 1);
+      for (let k = i; out[k]?.t === 'tier' && (k === i || out[k].i); k++) if (plain(h).trim() !== plain(out[k].over).trim()) out[k].over = [h, out[k].over].filter(Boolean).join(' / ');
+    }
     return out;
   }
 
   measure(items) {
+    for (const it of items) if (it.t === 'board') this.fitBoard(it);
     for (const it of items) if (!it.pics) this.mount(it); // tiers with pictures have a way of their own, tierPages()
     const { lh, cw, ch } = this.g;
     // A table with many columns is set smaller. If it still sticks out, it can only be read in the article.
@@ -211,7 +231,7 @@ export class Press {
     const heights = items.map((it) => it.el?.getBoundingClientRect().height ?? ch);
     items.forEach((it, i) => this.size(it, heights[i], lh));
     // A short line that announces a list, a table or code is treated like a heading: it is not left behind.
-    items.forEach((it, i) => { if (it.t === 'p' && /:\s*$/.test(it.el.textContent) && ['li', 'pre', 'table'].includes(items[i + 1]?.t)) { it.lead = true; if (it.n <= 4) { it.keep = true; it.solid = true; } } });
+    items.forEach((it, i) => { if (it.t === 'p' && /:\s*$/.test(it.el.textContent) && ['li', 'pre', 'table', 'board'].includes(items[i + 1]?.t)) { it.lead = true; if (it.n <= 4) { it.keep = true; it.solid = true; } } });
   }
   /** Put a piece on the measuring table (in the place of an earlier version of it). */
   mount(it, instead) {
@@ -229,6 +249,27 @@ export class Press {
     it.sb ??= 0; it.sa ??= 0;
     if (it.text) it.n = ['p', 'li', 'bq'].includes(it.t) ? Math.round(h / lh) : Math.ceil(h / lh - 0.05);
     else it.px = h;
+  }
+
+  /**
+   * A tier list in the text. Its pictures are as large as they can be with all of it on one page: one, two, three …
+   * of the usual shape fill a line. A list that is too long for that is cut later, by startBoard().
+   */
+  fitBoard(it) {
+    const { g } = this;
+    // The names stand beside their tiers, in a column as wide as their longest word. If that is a lot on a small page, each stands above its tier.
+    const probe = node('sp', `<section class="bd is-probe">${it.rows.map(boardName).join('')}</section>`); this.full.append(probe);
+    const wide = Math.max(44, g.cw * 0.12, ...[...probe.querySelectorAll('.bd__n')].map((n) => n.offsetWidth)); probe.remove();
+    it.names = g.small && wide > g.cw * 0.2 ? 0 : Math.ceil(Math.min(wide, g.cw * 0.3));
+    const big = Math.max(1, g.scale); const pics = it.rows.flatMap((r) => r.items).filter((i) => i.img); it.h = 0; it.sizes = [];
+    if (!pics.length) return;
+    const ar = usualShape(pics); const room = g.cw - (it.names && it.names + 12); const words = !pics.every(isBare);
+    for (let c = 1; c < 9; c++) {
+      const w = (room - BOARD_GAP * (c - 1)) / c; const h = w / ar; if (h > g.ch * 0.27) continue;
+      if (it.sizes.length && (Math.sqrt(w * h) < (g.small ? 64 : 76) || (words && w < 84 * big))) break; // smaller than that there is nothing to see
+      it.sizes.push(h);
+    }
+    it.h = it.sizes.find((h) => this.try({ ...it, h }) <= g.ch) ?? it.sizes.at(-1);
   }
 
   /**
@@ -271,18 +312,31 @@ export class Press {
    */
   tierPages(it) {
     const { g } = this; const cap = g.ch; const big = Math.max(1, g.scale); const pages = [];
-    const most = (g.small ? 2 : 3) + (it.items.some((i) => i.note) ? 0 : 1) + (it.ar < 1 ? 1 : 0); // words need wider tiles
+    const bare = it.items.every(isBare); const some = it.items.some(isBare); // items that are only a picture have no words to stand beside it
+    const most = bare ? (g.small ? 4 : 5) : (g.small ? 2 : 3) + (it.items.some((i) => i.note) ? 0 : 1) + (it.ar < 1 ? 1 : 0); // words need wider tiles
     /** Room that is left goes to taller tiles first (a little of each side is cut off), then between the rows. */
     const done = (v, h) => {
       const out = { ...v, px: cap, sb: 0, sa: 0, tall: cap, air: 0 }; if (v.a) return out;
       const rows = Math.ceil(v.items.length / v.c); const w = (g.cw - TILE_GAP * (v.c - 1)) / v.c; const spare = Math.max(0, (cap - h) / rows - 1);
-      const taller = Math.min(spare, (w / v.ar) * 0.26); return { ...out, ar: w / (w / v.ar + taller), air: Math.min(30, Math.floor(spare - taller)) };
+      const taller = Math.min(spare, (w / v.ar) * (bare ? 0.1 : 0.26)); return { ...out, ar: w / (w / v.ar + taller), air: Math.min(30, Math.floor(spare - taller)) };
     };
+    // Without words the picture is all there is, so it isn't cropped to the shape of the others: they share a height instead.
+    if (bare && isMixed(it.items)) {
+      for (let left = it.items; left.length;) {
+        const part = { ...it, more: pages.length > 0, src: it.src + 1 - left.length / it.items.length, f: 0.87 * big, px: cap, sb: 0, sa: 0, tall: cap }; let h = cap * 0.56; let k = left.length;
+        while (h > (g.small ? 78 : 96) && this.try({ ...part, items: left, h, tall: 0 }) > cap) h *= 0.96;
+        while (k > 1 && this.try({ ...part, items: left.slice(0, k), h, tall: 0 }) > cap) k--;
+        if (k > 5 && left.length > k) k = Math.min(k, left.length - 3); // no page for one or two alone
+        pages.push({ ...part, items: left.slice(0, k), h }); left = left.slice(k);
+      }
+      return pages;
+    }
     for (let left = it.items; ;) {
       const n = left.length; const part = { ...it, items: left, more: pages.length > 0, src: it.src + 1 - n / it.items.length };
       const list = (sizes) => sizes.flatMap((a) => (n < 4 ? [1.5, 1.25, 1.05] : [1.25, 1.05]).map((f) => ({ a: Math.round(g.cw * a), f: f * big })));
       const tiles = (c) => (c > most ? [] : [1.3, 1.12, 0.98, 0.92, 0.9].slice(c - 1, c + 1).map((f) => ({ c, f: f * big })));
-      const ways = n === 1 ? [...tiles(1), ...list([0.5, 0.3])] : n < 6 ? [...list(g.small ? [0.5, 0.46, 0.42, 0.38, 0.34, 0.3] : [0.62, 0.58, 0.54, 0.5, 0.46, 0.42, 0.38, 0.34, 0.3]), ...tiles(2)] : [2, 3, 4, 5].flatMap(tiles);
+      const alone = (sizes) => sizes.map((a) => ({ a: Math.round(g.cw * a), f: big })); // now on the left, now on the right
+      const ways = bare && n < 6 ? [...tiles(1), ...alone([0.9, 0.84, 0.78, 0.72, 0.66, 0.6]), ...[2, 3, 4, 5].flatMap(tiles), ...alone([0.5, 0.4, 0.3])] : some && n > 1 ? [1, 2, 3, 4, 5].flatMap(tiles) : n === 1 ? [...tiles(1), ...list([0.5, 0.3])] : n < 6 ? [...list(g.small ? [0.5, 0.46, 0.42, 0.38, 0.34, 0.3] : [0.62, 0.58, 0.54, 0.5, 0.46, 0.42, 0.38, 0.34, 0.3]), ...[2, 3, 4].flatMap(tiles)] : [2, 3, 4, 5].flatMap(tiles);
       let best = null;
       for (const way of ways) { const v = { ...part, ...way }; const h = this.try(v); if (h <= cap) { best = done(v, h); break; } }
       if (best) { pages.push(best); return pages; }
@@ -348,7 +402,7 @@ export class Press {
     const end = () => {
       this.stretch(bands, cap);
       const last = bands.at(-1); const tier = bands[0]?.it?.t === 'tier' ? bands[0].it.i / Math.max(1, bands[0].it.of - 1) : undefined;
-      return { cur, bands: bands.map((b) => this.wire(b)), html: bands.map((b) => this.render(b)).join(''), first, begins: bands[0]?.it?.t === 'entry' ? bands[0].it.rank : 0, index, left: last ? cap - last.y - last.h : cap, tier };
+      return { cur, bands: bands.map((b) => this.wire(b)), html: bands.map((b) => this.render(b)).join(''), first, begins: bands[0]?.it?.t === 'entry' ? bands[0].it.rank : 0, index, left: last ? cap - last.y - last.h : cap, tier, list: bands.slice(0, 2).some((b) => b.it?.t === 'board' && !b.it.rest) };
     };
 
     // Pictures that did not fit on the page before come first.
@@ -381,9 +435,12 @@ export class Press {
         if (S.t === 'fig' && !S.k && S.px > left && S.px * 0.74 <= left) { // the same for a picture in the text
           for (const k of [0.94, 0.88, 0.82, 0.76, 0.7]) { const px = this.try({ ...S, k }); if (px <= left) { Object.assign(S, { k, px }); break; } }
         }
+        if (S.t === 'board' && S.px > left) { // and for a list with pictures
+          for (const h of S.sizes) { if (h >= S.h || h < S.h * 0.64) continue; const px = this.try({ ...S, h }); if (px <= left) { Object.assign(S, { h, px }); break; } }
+        }
         if (S.px + company <= left && !startsPage) { if (h) put({ k: 'cols', ...fit }, h); put({ k: 'span', it: S }, S.t === 'tier' ? cap : S.px); cur = { q: stop + 1, off: 0 }; break; }
         if (S.inOrder || startsPage) { // order matters here: the page ends and this comes next
-          if (S.t === 'pre' || S.t === 'table') {
+          if (S.t === 'pre' || S.t === 'table' || S.t === 'board') {
             // What announces it goes along to the next page, if both fit there. If they do not, or if that leaves a hole, it begins here.
             let to = stop; while (to > cur.q && items[to - 1].keep) to--;
             const along = items.slice(to, stop).reduce((sum, it) => sum + it.n + it.sb, 0) * g.lh; const together = along + g.space + S.px <= cap;
@@ -415,6 +472,7 @@ export class Press {
    * overleaf, a table under the same headings. Nothing, if only a scrap would fit (unless the page is still empty: must).
    */
   start(S, left, at, must) {
+    if (S.t === 'board') return this.startBoard(S, left, at, must);
     const code = S.t === 'pre'; const table = code ? null : S.el.querySelector('table'); const head = table?.tHead?.outerHTML ?? '';
     const all = code ? S.lines : [...table.tBodies[0].rows].map((r) => r.outerHTML);
     const part = (list) => (code ? { ...S, lines: list } : { ...S, h: `${head}<tbody>${list.join('')}</tbody>` });
@@ -423,9 +481,29 @@ export class Press {
     const blank = (i) => code && !plain(all[i] ?? '').trim();
     for (let i = k; i >= Math.max(least, k * 0.6); i--) if (blank(i)) { k = i; break; } // code is best cut at an empty line
     if (k < least) { if (!must || all.length < 2) return null; k = 1; }
-    const [first, rest] = [all.slice(0, k), all.slice(blank(k) ? k + 1 : k)].map((list) => { const it = part(list); this.mount(it); this.size(it, it.el.getBoundingClientRect().height, this.g.lh); return it; });
-    rest.src = S.src + ((this.items[at + 1]?.src ?? Math.floor(S.src) + 1) - S.src) * (k / all.length);
-    this.items.splice(at, 1, first, rest); return first;
+    return this.parted(at, k / all.length, part(all.slice(0, k)), part(all.slice(blank(k) ? k + 1 : k)));
+  }
+  /** Put the two parts of a piece in its place. */
+  parted(at, share, ...parts) {
+    const { src } = this.items[at]; for (const it of parts) { this.mount(it); this.size(it, it.el.getBoundingClientRect().height, this.g.lh); }
+    parts[1].src = src + ((this.items[at + 1]?.src ?? Math.floor(src) + 1) - src) * share;
+    this.items.splice(at, 1, ...parts); return parts[0];
+  }
+
+  /** The same for a tier list: best cut between two tiers, else between two lines of one. Its name is then repeated. */
+  startBoard(S, left, at, must) {
+    const all = S.rows.flatMap((r, n) => (r.items.length ? r.items.map((_, i) => ({ n, i })) : [{ n, i: 0 }])); if (S.more) all.push({ n: -1, i: 0 });
+    const part = (from, to) => {
+      const mine = all.slice(from, to); const more = mine.at(-1)?.n === -1 ? S.more : null;
+      const rows = S.rows.flatMap((r, n) => { const its = mine.filter((x) => x.n === n); return its.length ? [{ ...r, items: r.items.slice(its[0].i, its.at(-1).i + 1), cont: r.cont || its[0].i > 0 }] : []; });
+      return { ...S, rows, more, title: from ? '' : S.title };
+    };
+    const height = (k) => this.try(part(0, k)); let k = 0;
+    for (let hi = all.length - 1; k < hi;) { const mid = (k + hi + 1) >> 1; if (height(mid) <= left) k = mid; else hi = mid - 1; }
+    if (k && all[k].i) { let tier = k; while (tier && all[tier].i) tier--; if (tier && height(tier) > height(k) * 0.7) k = tier; }
+    if (!must && (!k || height(k) < this.g.ch * 0.2)) return null;
+    k ||= Math.min(1, all.length - 1); if (!k) return null;
+    return this.parted(at, k / all.length, { ...part(0, k), cut: true }, { ...part(k, all.length), rest: true });
   }
 
   /** Room left at the foot of a page of a ranking goes to its pictures; between tiers it becomes air. */
@@ -441,6 +519,8 @@ export class Press {
         if (best) { const grow = best.h - b.h; b.it = best.it; b.h = best.h; for (const o of bands) if (o.y > b.y) o.y += grow; spare -= grow; }
       }
     }
+    // So does the room below a tier list that goes on overleaf.
+    if (last.it?.cut && spare > 0) { const it = { ...last.it, air: Math.min(9, Math.floor(spare / last.it.rows.length / 2)) }; const h = this.try(it); if (h <= last.h + spare) { last.it = it; last.h = h; } }
     // A tier is set as large as its page allows.
     const tier = bands.find((b) => b.it?.t === 'tier'); if (!tier) return;
     const { it: t } = tier; if (t.pics) return; // tierPages() has done that already

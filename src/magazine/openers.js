@@ -18,8 +18,19 @@ export function headingsOf(markdown) {
   return main.length > 1 ? main : [...main, ...lines('###')];
 }
 
-/** The lines of a receipt. A tier with a very short name says little there, so its label comes along. */
-export const receiptRows = (tiers) => tiers.map((t) => ({ name: t.tier.length <= 2 && t.label ? `${t.tier}: ${t.label}` : t.tier, count: t.items.length }));
+/**
+ * The lines of a receipt, from the tiers of a list (or of several). A tier with a very short name says little there, so
+ * its label comes along. Tiers of the same name in different lists are added up.
+ */
+export function receiptRows(...lists) {
+  const rows = [];
+  lists.forEach((tiers, n) => tiers.forEach((t) => {
+    const same = n > 0 && rows.find((r) => r.tier === t.tier);
+    if (same) same.count += t.items.length;
+    else rows.push({ tier: t.tier, name: t.tier.length <= 2 && t.label ? `${t.tier}: ${t.label}` : t.tier, count: t.items.length });
+  }));
+  return rows.map(({ name, count }) => ({ name, count }));
+}
 
 export const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 /** Titles written with a space before ? or ! keep it, but the mark never starts a line of its own. */
@@ -123,12 +134,17 @@ export function fitOpening(page) {
   const box = op.querySelector('.op__head');
   const wide = () => h.scrollWidth <= h.clientWidth + 1;
   const size = (name, digits = 3) => (t) => op.style.setProperty(name, t.toFixed(digits));
+  /** The largest title that fits. A long word makes it smaller; only a word that would make it tiny is broken. */
+  const title = (fits, from, to) => {
+    const set = size('--t'); const ok = (v) => { set(v); return fits() && wide(); };
+    h.removeAttribute('style'); const t = largest(ok, from, to); if (t > 0.5) return t;
+    h.style.overflowWrap = 'break-word'; return largest(ok, from, to);
+  };
 
   if (op.classList.contains('op--letters')) return fitLetters(op, h, u);
 
   if (op.classList.contains('op--still')) {
-    const set = size('--t'); const within = () => op.scrollHeight <= op.clientHeight + 1;
-    const t = largest((v) => { set(v); return within() && wide(); }, 0.5, 1.2);
+    const within = () => op.scrollHeight <= op.clientHeight + 1; const t = title(within, 0.5, 1.2);
     // A very low page: the drawing gives way as well.
     if (t <= 0.5 && !within()) { const art = size('--v'); largest((v) => { art(v); return within(); }, 0.3, 1); }
     return;
@@ -140,11 +156,10 @@ export function fitOpening(page) {
   if (picture) foot = H - picture.offsetHeight * (1 - Number(picture.dataset.calm));
   else if (nums) foot = H - Math.max(74 * u, ...[...nums.children].filter((n) => n.offsetHeight && !n.matches('.n1')).map((n) => H - n.offsetTop));
   else if (paper) foot = Math.max(H * 0.4, Math.min(H * 0.62, H - paper.offsetHeight + 5 * u));
-  else if (op.classList.contains('is-upright')) { size('--t')(largest((v) => { size('--t')(v); return box.offsetHeight < H * 0.52 && wide(); }, 0.4, 1.35)); return; }
+  else if (op.classList.contains('is-upright')) { title(() => box.offsetHeight < H * 0.52, 0.4, 1.35); return; }
   else if (photo) foot = photo.offsetTop;
   const room = Math.max(12 * u, foot - top - gap);
-  const set = size('--t');
-  largest((v) => { set(v); return box.offsetHeight <= room && wide(); }, 0.34, 1.35);
+  title(() => box.offsetHeight <= room, 0.34, 1.35);
 }
 
 const SMALL_WORDS = new Set('a an and are as at but by for from in into is it its my of on or so than that the their this to vs was were with your'.split(' '));

@@ -8,4 +8,4 @@ const { ranking } = Astro.props;
 ---
 {ranking.format === 'countdown' && ranking.style === 'cinematic' && <CinematicCountdown items={ranking.items} order={ranking.order} honourable={ranking.honourable} />}
 {ranking.format === 'countdown' && ranking.style !== 'cinematic' && <Countdown items={ranking.items} order={ranking.order} honourable={ranking.honourable} />}
-{ranking.format === 'tiers' && <TierList tiers={ranking.tiers} honourable={ranking.honourable} />}
+{ranking.format === 'tiers' && <TierList title={ranking.title} tiers={ranking.tiers} honourable={ranking.honourable} />}

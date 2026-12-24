@@ -8,7 +8,7 @@ import type { ImageMetadata } from 'astro';
 import { getImage } from 'astro:assets';
 import { SECTIONS, SITE } from '../site.config';
 import { isoDate } from './format';
-import { readingTime, sectionOf, slugOf, wordCount, type Post } from './posts';
+import { rankingFormat, readingTime, sectionOf, slugOf, tierListsOf, wordCount, type Post } from './posts';
 import { STYLES, decide } from '../magazine/styles.js';
 import { headingsOf, receiptRows } from '../magazine/openers.js';
 import { draw } from '../magazine/art/index.js';
@@ -73,7 +73,8 @@ export function choose(post: Post) {
     : post.data.cover && { image: post.data.cover, alt: post.data.coverAlt ?? '' };
   const { style, byHand, missing } = decide({
     look: SECTIONS[sectionOf(post)].look,
-    ranking: post.data.ranking?.format,
+    ranking: rankingFormat(post),
+    tiers: tierListsOf(post).length > 0,
     picture: Boolean(picture),
     asked: asked?.style,
     own,
@@ -127,8 +128,8 @@ export async function openingOf(post: Post): Promise<Opening> {
   if (style === 'poster') opening.picture = await sized(picture!.image, picture!.alt);
   const r = post.data.ranking;
   if (style === 'numbers' && r?.format === 'countdown') opening.count = r.items.length;
-  if (style === 'receipt' && r?.format === 'tiers') {
-    opening.tiers = receiptRows(r.tiers);
+  if (style === 'receipt') {
+    opening.tiers = receiptRows(...tierListsOf(post).map((list) => list.tiers));
     opening.total = own?.total;
   }
   return opening;

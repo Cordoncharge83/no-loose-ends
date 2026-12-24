@@ -2,13 +2,14 @@
 /**
  * The "cover" for a post when it leads the front page or a section.
  * 1. A post with a `cover` image shows that image.
- * 2. A ranking shows its podium (countdown) or its top tier. A countdown read worst-to-best keeps its podium
- *    blacked out, so the cover doesn't spoil the ending (see src/lib/teaser.ts).
+ * 2. A ranking shows its podium (countdown) or its top tier (the one of the first list, if there are several). A
+ *    countdown read worst-to-best keeps its podium blacked out, so the cover doesn't spoil the ending (see
+ *    src/lib/teaser.ts).
  * 3. Otherwise each section's look draws a cover from the post's own words.
  */
 import { Image } from 'astro:assets';
 import { SECTIONS, type SectionLook } from '../site.config';
-import { sectionOf, slugOf, readingTime, wordCount, type Post } from '../lib/posts';
+import { rankingFormat, sectionOf, slugOf, readingTime, tierListsOf, wordCount, type Post } from '../lib/posts';
 import { keepsSuspense, barWidth } from '../lib/teaser';
 interface Props { post: Post }
 const { post } = Astro.props;
@@ -17,9 +18,10 @@ const look = SECTIONS[section].look as SectionLook;
 const { cover, ranking: r, pullquote, description, title, tags } = post.data;
 const top = r?.format === 'countdown' ? r.items.slice(0, 3) : [];
 const secret = r?.format === 'countdown' && keepsSuspense(r);
-const topTier = r?.format === 'tiers' ? r.tiers[0] : undefined;
-const tierTitle = (i: string | { title: string }) => (typeof i === 'string' ? i : i.title);
-const kind = (cover ? 'image' : r ? 'ranking' : look) as SectionLook | 'image' | 'ranking';
+const format = rankingFormat(post);
+const topTier = format === 'tiers' ? tierListsOf(post)[0].tiers[0] : undefined;
+const best = (topTier?.items ?? []).slice(0, 4).map((i) => (typeof i === 'string' ? { title: i, image: undefined } : i));
+const kind = (cover ? 'image' : format ? 'ranking' : look) as SectionLook | 'image' | 'ranking';
 ---
 <div class="cover" data-section={section} data-look={look} data-kind={kind} aria-hidden="true">
   {cover && (
@@ -41,7 +43,9 @@ const kind = (cover ? 'image' : r ? 'ranking' : look) as SectionLook | 'image' |
   {!cover && topTier && (
     <div class="tiers">
       <span class="tier-letter">{topTier.tier}</span>
-      <ul>{topTier.items.slice(0, 4).map((i) => <li>{tierTitle(i)}</li>)}</ul>
+      <ul class:list={{ pics: best.some((i) => !i.title) }}>
+        {best.map((i) => i.title ? <li>{i.title}</li> : <li class="pic"><Image src={i.image!} alt="" height={160} /></li>)}
+      </ul>
     </div>
   )}
 
@@ -99,6 +103,9 @@ const kind = (cover ? 'image' : r ? 'ranking' : look) as SectionLook | 'image' |
   .tiers ul { list-style: none; margin: 0; padding: 0; font-family: var(--font-ui); font-weight: 650; display: grid; gap: 0.35rem; }
   .tiers li { border: 2px solid currentColor; padding: 0.15rem 0.6rem; width: fit-content; transform: rotate(-1.5deg); }
   .tiers li:nth-child(even) { transform: rotate(1.2deg); }
+  .tiers .pics { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; min-width: 0; }
+  .tiers li.pic { padding: 0; }
+  .pic :global(img) { height: 5rem; width: auto; }
 
   /* look: grid — a terminal that "reads" the post */
   .cover[data-kind='grid'] {

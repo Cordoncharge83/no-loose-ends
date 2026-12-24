@@ -36,7 +36,7 @@ tags: [movies, animation]  # optional
 featured: true             # optional: lead story on the front page
 pullquote: A line to set big on the cover   # optional
 draft: false
-ranking:                   # optional: makes it a countdown or tier list
+ranking:                   # optional: a countdown or a tier list after the text (tier lists in the text: see below)
   format: countdown        # or: tiers
   items:                   # best first
     - title: Ratatouille
@@ -77,6 +77,43 @@ In a countdown, portrait pictures fit best; anything else is cropped to a 2:3 po
 
 For a bigger, film-like countdown, add `style: cinematic` under `format: countdown`. Each entry becomes a large, wide picture with the rank and title laid over it, and the verdict and write-up underneath. Use wide (16:9) pictures, at least 1600 pixels across; they're cropped to fit. An entry without a picture gets a plain title card. Leave `style` out (or write `style: classic`) for the poster look.
 
+### Tier lists in the text
+
+A post can have as many tier lists as you like, anywhere in its text. The studio's *Tier list* button does all of this for you. By hand, the lists go under `tierlists:` at the top of the post:
+
+```yaml
+tierlists:
+  - title: The knives                            # optional
+    tiers:
+      - tier: S
+        label: Would buy twice                   # optional
+        items:
+          - Reaver                               # just a name
+          - { title: Ion, note: So clean, image: ./images/ion.jpg }
+          - { image: ./images/prime.jpg }        # just a picture
+      - tier: A
+        items: [Oni, Sovereign]
+    honourable: [Magepunk]                       # optional: didn't make the board
+  - tiers:                                       # the second list
+      - { tier: S, items: [Vandal, Phantom] }
+```
+
+In the text, a line of its own says where each of them goes, with an empty line above and below it. `1` is the first list, `2` the second:
+
+```md
+Let's start with the knives.
+
+[[tier list 1]]
+
+And now for the rifles.
+
+[[tier list 2]]
+```
+
+A list the text doesn't mention comes after the text, and the build tells you. A single tier list after the text can also be written as `ranking:` with `format: tiers`, which takes the same `title`, `tiers` and `honourable`.
+
+An item needs a `title` or an `image`. If a picture stands alone, give it an `alt`, a few words on what it shows, for readers who can't see it.
+
 ### Spoilers
 
 Wrap text in double bars to hide it until the reader clicks: `||the butler did it||`. It works in the text and in countdown write-ups (not in headings or tables), and the hidden text stays out of the site search. The plugin is `src/lib/spoilers.mjs`, wired up in `astro.config.mjs`.
@@ -89,7 +126,7 @@ The Archive page (`/archive/`) is a magazine you leaf through, with the plain li
 
 There's one issue a month. A month with fewer than three posts is bound together with the next one, so an issue is always worth picking up, and only the newest issue still grows. The number three and the magazine's few words of its own (the welcome, the goodbye, adverts for your own projects) are in `src/magazine.config.ts`.
 
-Text, pictures, tables, code, rankings and spoilers are all printed. A video, an embed or an interactive part can't be, so the magazine shows a small card there that leads to the article.
+Text, pictures, tables, code, rankings and spoilers are all printed. A tier list is printed where it stands in the text; if it's the only one of its post and has pictures, every tier gets a page of its own. A video, an embed or an interactive part can't be, so the magazine shows a small card there that leads to the article.
 
 Only the pages around the open one are in the browser at any time, and an article's text is fetched when its issue is opened, so the archive stays light however many posts there are. Without JavaScript, or if anything goes wrong, visitors get the list.
 

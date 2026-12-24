@@ -10,7 +10,7 @@ import { escapeHtml as esc, fitOpening, glue, isSolid, openingHtml, splitTitle }
 
 const tidy = (s) => glue(esc(s));
 const plain = (html) => html.replace(/<[^>]+>/g, ' ').replace(/&\w+;|&#\d+;/g, 'x');
-const wordsIn = (flow) => flow.reduce((n, it) => n + [it.h, it.verdict, it.name, ...(it.items ?? []).map((x) => (typeof x === 'string' ? x : `${x.name} ${x.note}`))].filter(Boolean).reduce((m, s) => m + plain(s).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length, 0), 0);
+const wordsIn = (flow) => flow.flatMap((it) => (it.t === 'board' ? [...it.rows, { items: it.more?.items }] : [it])).reduce((n, it) => n + [it.h, it.verdict, it.name, ...(it.items ?? []).map((x) => (typeof x === 'string' ? x : `${x.name} ${x.note}`))].filter(Boolean).reduce((m, s) => m + plain(s).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length, 0), 0);
 const many = (n, one, more) => (n === 1 ? one : more);
 
 /** Newest first, but never two from the same section in a row if it can be helped, so loud pages and quiet pages take turns. */
@@ -112,7 +112,7 @@ export async function buildIssue({ site, issue, texts, mode, W, H, scale, host, 
   const facts = { pictures: 0, ranked: 0, spoilers: 0, code: 0 }; let words = 0;
   for (const a of order) { const t = texts.get(a.id); for (const k of Object.keys(facts)) facts[k] += t.facts[k]; words += wordsIn(t.flow); }
   const minutes = order.reduce((n, a) => n + a.minutes, 0);
-  const ranked = order.find((a) => a.opening.count || a.opening.tiers || a.places); const coded = order.find((a) => texts.get(a.id).facts.code); const hiding = order.find((a) => texts.get(a.id).facts.spoilers);
+  const ranked = order.find((a) => texts.get(a.id).facts.ranked); const coded = order.find((a) => texts.get(a.id).facts.code); const hiding = order.find((a) => texts.get(a.id).facts.spoilers);
   const numbers = [
     [order.length, many(order.length, 'article', 'articles')], [words, many(words, 'word', 'words')], [facts.ranked, many(facts.ranked, 'thing ranked', 'things ranked'), ranked],
     [facts.pictures, many(facts.pictures, 'picture', 'pictures')], [facts.code, many(facts.code, 'line of code', 'lines of code'), coded], [facts.spoilers, many(facts.spoilers, 'spoiler, covered up', 'spoilers, covered up'), hiding], [minutes, many(minutes, 'minute of reading', 'minutes of reading')],
@@ -201,7 +201,7 @@ export async function buildIssue({ site, issue, texts, mode, W, H, scale, host, 
       if (room > 130 && up === 3 && three) tail = calm ? THREE(room) : DOWN(a.places - 3, 3, room);
       else if (room > 130 && up === 1) tail = calm ? ALMOST(room) : DOWN(a.places - 1, 1, room);
       else if (room > 190 && up) tail = TO_GO(up, room);
-      else if (room > 120 && follows?.tier === 0) { tail = atFoot(PULL(quoteOf(a)), room, { sec: a.section, vars }); if (tail) quoted.add(a.id); }
+      else if (room > 120 && (follows?.tier === 0 || (follows?.list && !quoted.has(a.id) && (n > 0 || a.quote)))) { tail = atFoot(PULL(quoteOf(a)), room, { sec: a.section, vars }); if (tail) quoted.add(a.id); }
       else if (n === 0 && room > 130 && follows && spoilers) tail = HIDDEN(room);
       const tier = p.tier === undefined ? {} : p.tier === 0 ? { solid: 'var(--print)' } : { tint: Math.round(46 - p.tier * 40) };
       add('text', `<div class="body">${p.html}${tail}</div>`, { sec: a.section, art: a, bands: p.bands, look: g.look, vars, folio: true, first: p.first, secret, starts: n === 0, ...tier, ...(n === set.length - 1 ? { ends: a.id, room } : {}) });

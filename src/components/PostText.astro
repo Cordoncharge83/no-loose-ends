@@ -1,0 +1,22 @@
+---
+/**
+ * A post's text with its tier lists in it, each where the text says [[tier list 1]] on a line of its own (see
+ * src/lib/tierlists.mjs). Between the lists the text is an ordinary <div class="prose">. The pieces after the first
+ * one are also `prose--more`, for what only the beginning of a text has.
+ */
+import TierList from './TierList.astro';
+import { cutText } from '../lib/tierlists.mjs';
+import type { Post } from '../lib/posts';
+
+interface Props { post: Post; class: string }
+const { post, class: name, ...scope } = Astro.props; // scope: what Astro adds so that the page's own styles reach the text
+const lists = post.data.tierlists;
+const { parts, problems } = cutText(await Astro.slots.render('default'), lists.length);
+for (const problem of problems) console.warn(`\n⚠ Tier lists of "${post.id}": ${problem}\n`);
+const first = parts.findIndex((part) => typeof part === 'string');
+---
+{parts.map((part, i) =>
+  typeof part === 'string'
+    ? <div class:list={[name, { 'prose--more': i > first }]} {...scope} set:html={part} />
+    : <TierList {...lists[part]} id={`tierlist-${part + 1}`} inText />
+)}

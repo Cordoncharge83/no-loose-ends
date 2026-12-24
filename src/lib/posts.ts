@@ -1,5 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { SECTIONS, SECTION_SLUGS, type SectionSlug } from '../site.config';
+import { withoutPlaces } from './tierlists.mjs';
 
 export type Post = CollectionEntry<'posts'>;
 
@@ -40,9 +41,28 @@ export async function getPosts(section?: SectionSlug): Promise<Post[]> {
     .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 
+/** Every tier list of a post: the ones in its text, then the one after it. */
+export function tierListsOf(post: Post) {
+  const { ranking, tierlists } = post.data;
+  return [...tierlists, ...(ranking?.format === 'tiers' ? [ranking] : [])];
+}
+
+/** 'countdown', 'tiers', or nothing for a post without a ranking. */
+export function rankingFormat(post: Post): 'countdown' | 'tiers' | undefined {
+  return post.data.ranking?.format ?? (tierListsOf(post).length ? 'tiers' : undefined);
+}
+
+/** What a post with a ranking is called next to its section: "Top 10", "Tier list", "3 tier lists". */
+export function rankingName(post: Post, countdown = (places: number) => `Top ${places}`): string | undefined {
+  const { ranking } = post.data;
+  if (ranking?.format === 'countdown') return countdown(ranking.items.length);
+  const lists = tierListsOf(post).length;
+  return lists > 1 ? `${lists} tier lists` : lists ? 'Tier list' : undefined;
+}
+
 /** Approximate word count, including ranking entries. Code counts lightly. */
 export function wordCount(post: Post): number {
-  const body = post.body ?? '';
+  const body = withoutPlaces(post.body ?? '');
   const text = body
     .replace(/```[\s\S]*?```/g, (code) => 'w '.repeat(Math.ceil(code.length / 12)))
     .replace(/<[^>]+>/g, ' ')
@@ -51,9 +71,8 @@ export function wordCount(post: Post): number {
   const r = post.data.ranking;
   if (r?.format === 'countdown') {
     words += r.items.reduce((n, i) => n + `${i.title} ${i.verdict} ${i.note ?? ''}`.split(/\s+/).length, 0);
-  } else if (r?.format === 'tiers') {
-    words += r.tiers.reduce((n, t) => n + t.items.length * 4, 0);
   }
+  for (const list of tierListsOf(post)) words += list.tiers.reduce((n, t) => n + t.items.length * 4, 0);
   return words;
 }
 

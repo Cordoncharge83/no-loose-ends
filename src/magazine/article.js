@@ -196,22 +196,32 @@ export function readArticle(doc, url, idOf = () => undefined) {
     }
     return out;
   }
+  /** The tiers of a list. An item is a picture, words, or both. */
   function tiers(box) {
-    const all = [...box.querySelectorAll(':scope > .row')];
+    const all = [...box.querySelectorAll(':scope > .row')]; const say = (el, what) => squash(el.querySelector(what)?.textContent ?? '');
     return all.map((row, i) => {
-      const items = [...row.querySelectorAll('.items > li:not(.empty)')].map((li) => { const img = li.querySelector('img'); facts.ranked++; return { name: squash(li.querySelector('.it')?.textContent ?? li.textContent), note: squash(li.querySelector('.note')?.textContent ?? ''), img: img ? picture(img) : null }; });
-      return { t: 'tier', name: squash(row.querySelector('.letter')?.textContent ?? ''), label: squash(row.querySelector('.label')?.textContent ?? ''), items, i, of: all.length };
+      const items = [...row.querySelectorAll('.items > li:not(.empty)')].map((li) => { const img = li.querySelector('img'); facts.ranked++; return { name: say(li, '.it'), note: say(li, '.note'), img: img ? picture(img) : null }; });
+      return { name: say(row, '.letter'), label: say(row, '.label'), items, i, of: all.length };
     });
+  }
+  const left = (box) => { const more = box.querySelector('.hm'); return more ? { title: squash(more.firstElementChild.textContent), items: squash(more.lastElementChild.textContent).split(' · ') } : null; };
+  /** A tier list. Printed large it takes a page for every tier, otherwise it is a board that stands in the text. */
+  function tierList(box, large) {
+    const title = squash(box.querySelector('.heading')?.textContent ?? ''); const more = left(box);
+    if (!large) return [{ t: 'board', title, rows: tiers(box), more }];
+    return [...tiers(box).map((x) => ({ t: 'tier', title, ...x })), ...(more ? [{ t: 'more', ...more }] : [])];
   }
 
   // ---------- The article ----------
 
-  const flow = []; const prose = doc.querySelector('.prose'); const ranking = doc.querySelector('.ranking-block');
-  if (prose) flow.push(...blocks(prose));
-  if (ranking) {
-    for (const box of ranking.querySelectorAll('.countdown, .cine, .tierlist')) {
-      flow.push(...(box.classList.contains('tierlist') ? tiers(box) : countdown(box)));
-      const more = box.querySelector('.hm'); if (more) flow.push({ t: 'more', title: squash(more.firstElementChild.textContent), items: squash(more.lastElementChild.textContent).split(' · ') });
+  const flow = []; const all = [...(doc.querySelector('.prose, .tierlist, .ranking-block')?.parentElement.children ?? [])];
+  const lists = all.filter((el) => el.matches('.tierlist')); const others = doc.querySelector('.ranking-block .tierlist');
+  for (const el of all) {
+    if (el.matches('.prose')) flow.push(...blocks(el));
+    else if (el.matches('.tierlist')) flow.push(...tierList(el, lists.length === 1 && !others && Boolean(el.querySelector('img')))); // the only list of an article, with pictures, gets the large pages
+    else if (el.matches('.ranking-block')) for (const box of el.querySelectorAll('.countdown, .cine, .tierlist')) {
+      if (box.matches('.tierlist')) { flow.push(...tierList(box, true)); continue; }
+      flow.push(...countdown(box)); const more = left(box); if (more) flow.push({ t: 'more', ...more });
     }
   }
   // A pause is only worth something between two pieces of text.
